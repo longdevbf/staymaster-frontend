@@ -270,3 +270,42 @@ export interface RevenueReport {
   monthly: MonthlyRevenue[];
   topProperties: PropertyRevenue[];
 }
+
+// ── AI chatbot & hòm thư ─────────────────────────────────
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRoomCard {
+  id: number;
+  name: string;
+  city?: string;
+  price: number;
+  rating?: number | null;
+}
+
+export interface ChatReply {
+  reply: string;
+  rooms: ChatRoomCard[];
+  intent: "answer" | "forward_partner" | "forward_admin";
+  forwarded: boolean;
+  needsLogin: boolean;
+  /** AI không trả lời được; đây là câu trả lời thay thế */
+  fallback: boolean;
+}
+
+export interface InboxQuestion {
+  id: number;
+  customerName: string;
+  roomId?: number | null;
+  roomName?: string | null;
+  question: string;
+  answer?: string | null;
+  source: "chatbot" | "direct";
+  status: "open" | "answered";
+  target: "partner" | "admin";
+  createdAt: string;
+  answeredAt?: string | null;
+}

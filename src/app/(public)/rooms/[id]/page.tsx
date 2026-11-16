@@ -7,6 +7,8 @@ import { RoomService } from '@/services/room.service';
 import { getImageUrl } from '@/lib/image-utils';
 import { amenityDisplay } from '@/lib/amenities';
 import { useAuth } from '@/hooks/useAuth';
+import { InboxService } from '@/services/inbox.service';
+import { ApiError } from '@/lib/api-client';
 
 
 export default function RoomDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,6 +17,27 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
   const [room, setRoom] = useState<Room | null>(null);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
+
+  const askHost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      window.location.href = '/login';
+      return;
+    }
+    if (!question.trim()) return;
+    setAsking(true);
+    try {
+      const res = await InboxService.ask(parseInt(id), question.trim());
+      toast.success(res.message);
+      setQuestion('');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Không gửi được câu hỏi');
+    } finally {
+      setAsking(false);
+    }
+  };
   const [bookingData, setBookingData] = useState({
     checkIn: '',
     checkOut: '',
@@ -173,6 +196,28 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                   <p className="text-slate-400 font-medium">Chủ nhà chưa cập nhật tiện nghi cho phòng này.</p>
                 )}
               </div>
+
+              <div className="mb-12 border-t border-slate-100 pt-10">
+                <h2 className="text-2xl font-black text-slate-900 mb-2">Hỏi chủ nhà</h2>
+                <p className="text-slate-500 font-medium mb-4">Chủ nhà sẽ trả lời bạn qua email. Bạn cũng có thể hỏi trợ lý ở góc dưới màn hình.</p>
+                <form onSubmit={askHost} className="space-y-3">
+                  <textarea
+                    value={question}
+                    onChange={e => setQuestion(e.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    placeholder={user ? "Ví dụ: Tôi có thể nhận phòng sớm lúc 10 giờ không?" : "Đăng nhập để gửi câu hỏi cho chủ nhà"}
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={asking || (!!user && !question.trim())}
+                    className="px-6 py-3 rounded-2xl bg-slate-900 text-white text-xs font-black uppercase tracking-widest disabled:opacity-40"
+                  >
+                    {!user ? 'Đăng nhập để hỏi' : asking ? 'Đang gửi...' : 'Gửi câu hỏi'}
+                  </button>
+                </form>
+              </div>
            </div>
 
            {/* Booking Sidebar */}
@@ -184,7 +229,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                        <span className="text-slate-500 font-bold"> / đêm</span>
                     </div>
                     <div className="flex items-center gap-1 text-xs font-bold text-slate-400 uppercase tracking-widest underline decoration-primary/50">
-                       <span className="material-symbols-outlined text-xs text-primary">star</span> {room.rating || 4.5} · Reviews
+                       <span className="material-symbols-outlined text-xs text-primary">star</span> {room.rating ? room.rating.toFixed(1) : 'Chưa có đánh giá'}
                     </div>
                  </div>
 

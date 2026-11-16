@@ -56,6 +56,10 @@ export function Sidebar() {
               <span className="material-symbols-outlined">bar_chart</span>
               <span>Revenue Report</span>
             </Link>
+            <Link className={getLinkClass('/admin/inbox')} href="/admin/inbox">
+              <span className="material-symbols-outlined">inbox</span>
+              <span>Support Inbox</span>
+            </Link>
           </>
         ) : (
           <>
@@ -70,6 +74,10 @@ export function Sidebar() {
             <Link className={getLinkClass('/business/listings')} href="/business/listings">
               <span className="material-symbols-outlined">list_alt</span>
               <span>Listings</span>
+            </Link>
+            <Link className={getLinkClass('/business/inbox')} href="/business/inbox">
+              <span className="material-symbols-outlined">inbox</span>
+              <span>Inbox</span>
             </Link>
             <Link className={getLinkClass('/business/payments')} href="/business/payments">
               <span className="material-symbols-outlined">payments</span>
