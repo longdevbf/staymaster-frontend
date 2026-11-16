@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { FinanceService } from "@/services/finance.service";
 import { PartnerService } from "@/services/partner.service";
-import { BusinessFinanceSummary } from "@/types/api";
+import { BankAccount, BusinessFinanceSummary, Payout } from "@/types/api";
 import { format } from "date-fns";
 import Link from 'next/link';
 
 export default function BusinessPaymentsEarnings() {
   const [summary, setSummary] = useState<BusinessFinanceSummary | null>(null);
-  const [payouts, setPayouts] = useState<any[]>([]);
-  const [savedBanks, setSavedBanks] = useState<any[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [savedBanks, setSavedBanks] = useState<BankAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isPayoutsLoading, setIsPayoutsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export default function BusinessPaymentsEarnings() {
         setIsLoading(true);
         const data = await FinanceService.getBusinessSummary();
         setSummary(data);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Finance fetch error:", err);
         setError("Could not load financial data. Please try again later.");
       } finally {
@@ -60,9 +60,9 @@ export default function BusinessPaymentsEarnings() {
   const fetchBanks = async () => {
     try {
       const data = await PartnerService.getBankAccounts();
-      setSavedBanks(data as any[]);
+      setSavedBanks(data);
       // Pre-select primary bank if available
-      const primary = (data as any[]).find(b => b.isPrimary);
+      const primary = data.find(b => b.isPrimary);
       if (primary) {
         setPayoutForm(prev => ({
           ...prev,

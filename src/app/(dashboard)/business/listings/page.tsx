@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ApiError, errorMessage } from "@/lib/api-client";
 import { RoomService } from "@/services/room.service";
 import { PropertyService, Property } from "@/services/property.service";
 import { UploadService } from "@/services/upload.service";
@@ -55,8 +56,7 @@ export default function BusinessListings() {
   const toggleAmenity = (id: number) =>
     setAmenityIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
-  const loadRooms = async () => {
-    if (!user) return;
+  const loadRooms = useCallback(async () => {
     setLoading(true);
     try {
       const propData = await PropertyService.getMyProperty();
@@ -70,8 +70,8 @@ export default function BusinessListings() {
         setProperty(null);
         setRooms([]);
       }
-    } catch (error: any) {
-       if (error.status === 404 ) {
+    } catch (error) {
+       if (error instanceof ApiError && error.status === 404) {
          setProperty(null);
          setRooms([]);
        } else {
@@ -80,11 +80,11 @@ export default function BusinessListings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (user) loadRooms();
-  }, [user]);
+  }, [user, loadRooms]);
 
   const openPropertyEdit = () => {
     if (property) {
@@ -96,7 +96,7 @@ export default function BusinessListings() {
   const handlePropertySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      let uploadedUrl = propertyForm.imageUrl || (propertyForm as any).ImageUrl;
+      let uploadedUrl = propertyForm.imageUrl;
       if (propFiles && propFiles.length > 0) {
         const data = await UploadService.uploadImage(propFiles[0]);
         uploadedUrl = data.url;
@@ -110,8 +110,8 @@ export default function BusinessListings() {
       setShowPropertyModal(false);
       setPropFiles(null);
       loadRooms();
-    } catch (error: any) {
-      alert(error.message || "Cập nhật thất bại");
+    } catch (error) {
+      alert(errorMessage(error, "Cập nhật thất bại"));
     }
   };
 
@@ -158,8 +158,8 @@ export default function BusinessListings() {
         await RoomService.deleteRoom(id);
         alert("Room deleted successfully");
         loadRooms(); 
-      } catch (error: any) {
-        alert(error.message || "Failed to delete room");
+      } catch (error) {
+        alert(errorMessage(error, "Failed to delete room"));
       }
     }
   };
@@ -195,8 +195,8 @@ export default function BusinessListings() {
 
       setShowModal(false);
       loadRooms();
-    } catch (error: any) {
-      alert(error.message || "Operation failed");
+    } catch (error) {
+      alert(errorMessage(error, "Operation failed"));
     }
   };
 
@@ -285,9 +285,9 @@ export default function BusinessListings() {
                       <td className="px-6 py-5">
                         <div className="flex items-center gap-4">
                           <div className="h-14 w-14 rounded-xl bg-slate-200  overflow-hidden flex-shrink-0 shadow-sm border border-slate-100 ">
-                            {(room.mainImageUrl || (room as any).MainImageUrl || (room.imageUrls && room.imageUrls.length > 0)) ? (
+                            {(room.mainImageUrl || (room.imageUrls && room.imageUrls.length > 0)) ? (
                               <img 
-                                src={getImageUrl(room.mainImageUrl || (room as any).MainImageUrl || room.imageUrls?.[0]) || ""} 
+                                src={getImageUrl(room.mainImageUrl || room.imageUrls?.[0]) || ""} 
                                 alt={room.name} 
                                 className="w-full h-full object-cover" 
                                 onError={(e) => {

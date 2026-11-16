@@ -1,5 +1,5 @@
 import { fetchClient, downloadFile } from '@/lib/api-client';
-import { Booking, CreateBookingRequest } from '@/types/api';
+import { Booking, CreateBookingRequest, OccupancyRate } from '@/types/api';
 
 export const BookingService = {
   /**
@@ -78,7 +78,7 @@ export const BookingService = {
    * Dates should be formatted as YYYY-MM-DD
    */
   async getOccupancyRates(from: string, to: string) {
-    return fetchClient<any>(`/bookings/occupancy?from=${from}&to=${to}`, {
+    return fetchClient<OccupancyRate[]>(`/bookings/occupancy?from=${from}&to=${to}`, {
       method: 'GET',
     });
   },
@@ -87,7 +87,7 @@ export const BookingService = {
    * Get bookings for a partner
    */
   async getPartnerBookings() {
-    return fetchClient<any[]>('/bookings/partner', {
+    return fetchClient<Booking[]>('/bookings/partner', {
       method: 'GET',
     });
   },
@@ -96,7 +96,7 @@ export const BookingService = {
    * Check in a booking
    */
   async checkIn(id: number) {
-    return fetchClient<any>(`/bookings/${id}/checkin`, {
+    return fetchClient<Booking>(`/bookings/${id}/checkin`, {
       method: 'PUT',
     });
   },
@@ -105,7 +105,7 @@ export const BookingService = {
    * Complete (checkout) a booking
    */
   async complete(id: number) {
-    return fetchClient<any>(`/bookings/${id}/complete`, {
+    return fetchClient<Booking>(`/bookings/${id}/complete`, {
       method: 'PUT',
     });
   }

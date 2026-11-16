@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { errorMessage } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
 import { useAuth } from "@/hooks/useAuth";
 import { UpdateProfileRequest, ChangePasswordRequest } from "@/types/api";
@@ -25,18 +26,15 @@ export default function ProfilePage() {
   });
 
 
-  const loadProfile = async () => {
-    setLoading(true);
+  const loadProfile = useCallback(async () => {
     try {
       const data = await UserService.getProfile();
       if (data) {
-        const profileData = data as any;
-        // The backend might return PascalCase fields (FullName, Avatar, Phone, etc.)
-        const fullName = profileData.fullName || profileData.FullName || "";
-        const avatar = profileData.avatar || profileData.Avatar || "";
-        const phone = profileData.phone || profileData.Phone || "";
-        const cccd = profileData.cccd || profileData.CCCD || "";
-        const address = profileData.address || profileData.Address || "";
+        const fullName = data.fullName || "";
+        const avatar = data.avatar || "";
+        const phone = data.phone || "";
+        const cccd = data.cccd || "";
+        const address = data.address || "";
 
         setFormData({
           fullName,
@@ -58,12 +56,11 @@ export default function ProfilePage() {
     } finally {
       setLoading(false);
     }
-  };
-
+  }, [updateProfile]);
 
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [loadProfile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,8 +69,8 @@ export default function ProfilePage() {
       await UserService.updateProfile(formData);
       alert("Profile updated successfully!");
       loadProfile();
-    } catch (error: any) {
-      alert(error.message || "Failed to update profile");
+    } catch (error) {
+      alert(errorMessage(error, "Failed to update profile"));
     } finally {
       setSaving(false);
     }
@@ -95,8 +92,8 @@ export default function ProfilePage() {
         newPassword: "",
         confirmPassword: ""
       });
-    } catch (error: any) {
-      alert(error.message || "Failed to change password");
+    } catch (error) {
+      alert(errorMessage(error, "Failed to change password"));
     } finally {
       setSaving(false);
     }
@@ -122,9 +119,9 @@ export default function ProfilePage() {
           {/* Header */}
           <div className="h-32 bg-gradient-to-r from-primary to-blue-600 relative">
             <div className="absolute -bottom-12 left-8 h-24 w-24 bg-white rounded-full border-4 border-white overflow-hidden flex justify-center items-center font-bold text-3xl">
-              {(user.avatar || (user as any).Avatar) ?
-                <img src={user.avatar || (user as any).Avatar} alt="Avatar" className="w-full h-full object-cover" /> :
-                (user.fullName || (user as any).FullName || "?").charAt(0).toUpperCase()}
+              {user.avatar ?
+                <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" /> :
+                (user.fullName || "?").charAt(0).toUpperCase()}
             </div>
           </div>
 

@@ -16,7 +16,7 @@ export default function AdminDashboard() {
         setIsLoading(true);
         const data = await FinanceService.getAdminSummary();
         setSummary(data);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Admin dashboard fetch error:", err);
         setError("Could not load executive overview. Please try again later.");
       } finally {

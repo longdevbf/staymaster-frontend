@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookingService } from "@/services/booking.service";
+import type { Booking } from "@/types/api";
 import { toast } from "react-hot-toast";
 import { 
   Calendar, CheckCircle2, LogIn, LogOut, Search, User, 
@@ -12,7 +13,7 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 
 export default function CheckInOutPage() {
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"checkin" | "checkout" | "history">("checkin");
@@ -214,7 +215,7 @@ export default function CheckInOutPage() {
                   <div className="flex flex-col items-end gap-1">
                     <div className="flex items-center gap-2 px-3 py-1 bg-slate-100  rounded-full text-[10px] font-bold text-slate-500  border border-slate-200 ">
                       <Clock className="w-3 h-3 text-primary" />
-                      <span>Đã đặt lúc: {format(new Date(booking.createdAt), "HH:mm, dd/MM", { locale: vi })}</span>
+                      <span>Đã đặt lúc: {booking.createdAt ? format(new Date(booking.createdAt), "HH:mm, dd/MM", { locale: vi }) : "—"}</span>
                     </div>
                   </div>
                 </div>

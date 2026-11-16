@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { errorMessage } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
 import { PartnerService } from "@/services/partner.service";
 import { useAuth } from "@/hooks/useAuth";
-import { UpdateProfileRequest } from "@/types/api";
+import { BankAccount, UpdateProfileRequest } from "@/types/api";
 
 type TabType = 'personal' | 'business' | 'bank';
 
@@ -32,7 +33,7 @@ export default function BusinessSettings() {
   });
 
   // Bank Info State
-  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [showBankForm, setShowBankForm] = useState(false);
   const [bankForm, setBankForm] = useState({
     bankName: "",
@@ -45,7 +46,7 @@ export default function BusinessSettings() {
     setLoading(true);
     try {
       // Fetch User Profile
-      const userData = await UserService.getProfile() as any;
+      const userData = await UserService.getProfile();
       if (userData) {
         setPersonalForm({
           fullName: userData.fullName || "",
@@ -57,7 +58,7 @@ export default function BusinessSettings() {
       }
 
       // Fetch Partner Profile
-      const partnerData = await PartnerService.getPartnerProfile() as any;
+      const partnerData = await PartnerService.getPartnerProfile();
       if (partnerData) {
         setBusinessForm({
           businessName: partnerData.businessName || "",
@@ -68,7 +69,7 @@ export default function BusinessSettings() {
       }
 
       // Fetch Bank Accounts
-      const banks = await PartnerService.getBankAccounts() as any;
+      const banks = await PartnerService.getBankAccounts();
       setBankAccounts(banks || []);
 
     } catch (error) {
@@ -89,8 +90,8 @@ export default function BusinessSettings() {
       await UserService.updateProfile(personalForm);
       alert("Personal profile updated!");
       updateProfile({ fullName: personalForm.fullName, avatar: personalForm.avatar });
-    } catch (error: any) {
-      alert(error.message || "Update failed");
+    } catch (error) {
+      alert(errorMessage(error, "Update failed"));
     } finally {
       setSaving(false);
     }
@@ -102,8 +103,8 @@ export default function BusinessSettings() {
     try {
       await PartnerService.updatePartnerProfile(businessForm);
       alert("Business profile updated!");
-    } catch (error: any) {
-      alert(error.message || "Update failed");
+    } catch (error) {
+      alert(errorMessage(error, "Update failed"));
     } finally {
       setSaving(false);
     }
@@ -117,10 +118,10 @@ export default function BusinessSettings() {
       alert("Bank account saved!");
       setShowBankForm(false);
       setBankForm({ bankName: "", accountNumber: "", accountHolder: "", isPrimary: false });
-      const banks = await PartnerService.getBankAccounts() as any;
+      const banks = await PartnerService.getBankAccounts();
       setBankAccounts(banks || []);
-    } catch (error: any) {
-      alert(error.message || "Save failed");
+    } catch (error) {
+      alert(errorMessage(error, "Save failed"));
     } finally {
       setSaving(false);
     }

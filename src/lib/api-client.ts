@@ -5,14 +5,20 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://staymast
  */
 export class ApiError extends Error {
   public status: number;
-  public data: any;
+  public data: unknown;
 
-  constructor(status: number, message: string, data?: any) {
+  constructor(status: number, message: string, data?: unknown) {
     super(message);
     this.status = status;
     this.data = data;
     this.name = 'ApiError';
   }
+}
+
+/** Thông báo lỗi để hiện cho người dùng: lấy message của ApiError/Error, nếu không có thì dùng `fallback`. */
+export function errorMessage(error: unknown, fallback = "Đã xảy ra lỗi, vui lòng thử lại"): string {
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
 }
 
 function authHeaders(): Headers {

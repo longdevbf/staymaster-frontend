@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { errorMessage } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
 import { UserProfile } from "@/types/api";
 
@@ -30,8 +31,8 @@ export default function AdminUsers() {
         await UserService.deleteUser(id);
         alert("User deleted successfully");
         loadUsers();
-      } catch (error: any) {
-        alert(error.message || "Failed to delete user. You cannot delete the currently logged in account.");
+      } catch (error) {
+        alert(errorMessage(error, "Failed to delete user. You cannot delete the currently logged in account."));
       }
     }
   };

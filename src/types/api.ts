@@ -130,6 +130,8 @@ export interface Booking {
   totalPrice: number;
   deposit?: number;
   status: BookingStatus;
+  /** Ghi chú khách để lại khi đặt phòng */
+  note?: string;
   roomImage?: string;
   userAvatar?: string;
   createdAt?: string;
@@ -220,7 +222,7 @@ export interface CreatePayoutRequest {
 }
 
 export interface ProcessPayoutRequest {
-  status: string;
+  status: 'paid' | 'rejected';
   adminNote?: string;
   transactionId?: string;
   proofImageUrl?: string;
@@ -309,3 +311,41 @@ export interface InboxQuestion {
   createdAt: string;
   answeredAt?: string | null;
 }
+
+export interface OccupancyRate {
+  roomId: number;
+  roomCode: string;
+  roomName: string;
+  occupancyRate: number;
+  totalDays: number;
+  occupiedDays: number;
+}
+
+export interface PartnerProfile {
+  id: number;
+  userId: number;
+  partnerCode?: string;
+  businessName?: string;
+  businessType?: string;
+  address?: string;
+  description?: string;
+  status?: string;
+  walletBalance?: number;
+}
+
+export interface UpdatePartnerProfileRequest {
+  businessName: string;
+  businessType: string;
+  address: string;
+  description: string;
+}
+
+export interface BankAccount {
+  id: number;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  isPrimary: boolean;
+}
+
+export type SaveBankAccountRequest = Omit<BankAccount, "id"> & { id?: number };

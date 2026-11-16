@@ -118,7 +118,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
            <div className="md:col-span-2 md:row-span-2 overflow-hidden group">
               <img 
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 bg-slate-200" 
-                src={getImageUrl(room.mainImageUrl || (room as any).MainImageUrl) || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1470&q=80"} 
+                src={getImageUrl(room.mainImageUrl) || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1470&q=80"} 
                 alt={room.name} 
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1470&q=80';
@@ -126,7 +126,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
               />
            </div>
            {Array.from({ length: 4 }).map((_, i) => {
-             const roomImages = room.imageUrls || (room as any).ImageUrls || [];
+             const roomImages = room.imageUrls || [];
              const dbUrl = roomImages[i] ? roomImages[i] : null;
              const fallbackUrl = `https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=1074&q=80&sig=${i}`;
              return (

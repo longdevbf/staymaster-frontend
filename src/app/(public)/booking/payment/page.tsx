@@ -37,8 +37,11 @@ function PaymentContent() {
       router.push('/discovery');
       return;
     }
-    fetchRoom();
-  }, [roomId]);
+    RoomService.getRoomById(parseInt(roomId))
+      .then(setRoom)
+      .catch(err => console.error("Failed to fetch room:", err))
+      .finally(() => setLoading(false));
+  }, [roomId, router]);
 
   // Hỏi trạng thái thanh toán mỗi 3 giây cho tới khi SePay xác nhận
   useEffect(() => {
@@ -58,16 +61,6 @@ function PaymentContent() {
     return () => clearInterval(interval);
   }, [createdBookingId, isPaid, paymentMethod]);
 
-  const fetchRoom = async () => {
-    try {
-      const data = await RoomService.getRoomById(parseInt(roomId!));
-      setRoom(data);
-    } catch (err) {
-      console.error("Failed to fetch room:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const calculateNights = () => {
     if (!checkIn || !checkOut) return 0;

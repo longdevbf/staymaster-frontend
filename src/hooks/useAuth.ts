@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 export interface UserInfo {
   id: number;
@@ -9,62 +9,72 @@ export interface UserInfo {
   avatar?: string;
 }
 
-export function useAuth() {
-  const [user, setUser] = useState<UserInfo | null>(null);
-  const [loading, setLoading] = useState(true);
+const USER_KEY = 'user';
+const TOKEN_KEY = 'access_token';
+/** Bắn khi thông tin đăng nhập đổi trong cùng tab (sự kiện "storage" chỉ bắn ở tab khác). */
+const AUTH_EVENT = 'auth-update';
 
-  const loadUserFromStorage = () => {
-    if (typeof window !== 'undefined') {
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch (e) {
-          console.error("Failed to parse user from localStorage", e);
-        }
-      }
-    }
-    setLoading(false);
+function subscribe(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(AUTH_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(AUTH_EVENT, onChange);
   };
+}
 
-  useEffect(() => {
-    loadUserFromStorage();
+function readStoredUser(): string | null {
+  try {
+    return localStorage.getItem(USER_KEY);
+  } catch {
+    return null;
+  }
+}
 
-    // Listen for storage changes (in case of multi-tab or manual updates)
-    const handleStorageChange = () => loadUserFromStorage();
-    window.addEventListener('storage', handleStorageChange);
-    
-    // Custom event for same-tab updates
-    window.addEventListener('auth-update', handleStorageChange);
+const subscribeNothing = () => () => {};
 
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('auth-update', handleStorageChange);
-    };
+/**
+ * Người dùng đang đăng nhập, đọc từ localStorage và tự cập nhật khi đăng nhập/đăng xuất ở tab này hoặc tab khác.
+ * `loading` là true cho tới khi chạy ở trình duyệt (lúc render phía server chưa biết ai đăng nhập).
+ */
+export function useAuth() {
+  const raw = useSyncExternalStore(subscribe, readStoredUser, () => null);
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
+
+  const user = useMemo<UserInfo | null>(() => {
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as UserInfo;
+      return { ...parsed, role: (parsed.role ?? 'customer').toLowerCase() as UserInfo['role'] };
+    } catch {
+      console.error("Failed to parse user from localStorage");
+      return null;
+    }
+  }, [raw]);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    window.dispatchEvent(new Event(AUTH_EVENT));
+    window.location.href = '/login';
   }, []);
 
-  const logout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('user');
-    setUser(null);
-    window.location.href = '/login';
-  };
-
-  const updateProfile = (newData: Partial<UserInfo>) => {
-    if (user) {
-      const updatedUser = { ...user, ...newData };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      setUser(updatedUser);
-      // Trigger update for other components
-      window.dispatchEvent(new Event('auth-update'));
+  const updateProfile = useCallback((newData: Partial<UserInfo>) => {
+    const current = readStoredUser();
+    if (!current) return;
+    try {
+      localStorage.setItem(USER_KEY, JSON.stringify({ ...JSON.parse(current), ...newData }));
+      window.dispatchEvent(new Event(AUTH_EVENT));
+    } catch (e) {
+      console.error("Failed to update stored user", e);
     }
-  };
+  }, []);
 
-  return { 
-    user, 
-    isLoggedIn: !!user, 
-    loading, 
+  return {
+    user,
+    isLoggedIn: !!user,
+    loading: !hydrated,
     logout,
-    updateProfile 
+    updateProfile
   };
 }

@@ -345,7 +345,7 @@ export default function AdminFinanceOverview() {
                   <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Action</label>
                   <select 
                     value={processForm.status}
-                    onChange={(e) => setProcessForm({...processForm, status: e.target.value as any})}
+                    onChange={(e) => setProcessForm({...processForm, status: e.target.value as ProcessPayoutRequest['status']})}
                     className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="paid">Approve & Mark as Paid</option>

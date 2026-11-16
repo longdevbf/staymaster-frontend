@@ -1,12 +1,12 @@
 "use client";
 
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, UserInfo } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
 import { useEffect, ReactNode } from "react";
 
 interface AuthGuardProps {
   children: ReactNode;
-  allowedRoles?: ('admin' | 'partner' | 'customer')[];
+  allowedRoles?: UserInfo['role'][];
   redirectTo?: string;
 }
 
@@ -23,8 +23,8 @@ export function AuthGuard({
       if (!isLoggedIn) {
         router.push("/login");
       } else if (allowedRoles && user) {
-        const userRole = user.role?.toLowerCase() as any;
-        if (!allowedRoles.map(r => r.toLowerCase()).includes(userRole)) {
+        const userRole = user.role?.toLowerCase() as UserInfo['role'];
+        if (!allowedRoles.includes(userRole)) {
           // User is logged in but has the wrong role
           router.push(redirectTo);
         }
@@ -45,8 +45,8 @@ export function AuthGuard({
 
   // If not logged in or wrong role, the useEffect will handle the redirect.
   // We only render children if the check passes.
-  const userRole = user?.role?.toLowerCase() as any;
-  const isAllowed = !allowedRoles || (user && allowedRoles.map(r => r.toLowerCase()).includes(userRole));
+  const userRole = user?.role?.toLowerCase() as UserInfo['role'];
+  const isAllowed = !allowedRoles || (user && allowedRoles.includes(userRole));
   
   if (!isLoggedIn || !isAllowed) {
     return null;

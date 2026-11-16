@@ -1,5 +1,5 @@
 import { fetchClient } from '@/lib/api-client';
-import { BusinessFinanceSummary, AdminFinanceSummary } from '@/types/api';
+import { BusinessFinanceSummary, AdminFinanceSummary, CreatePayoutRequest, Payout, ProcessPayoutRequest } from '@/types/api';
 
 export const FinanceService = {
   /**
@@ -20,27 +20,27 @@ export const FinanceService = {
     });
   },
 
-  async createPayoutRequest(data: any) {
-    return fetchClient<any>('/finance/payout/request', {
+  async createPayoutRequest(data: CreatePayoutRequest) {
+    return fetchClient<Payout>('/finance/payout/request', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
   async getMyPayouts() {
-    return fetchClient<any[]>('/finance/payout/my-payouts', {
+    return fetchClient<Payout[]>('/finance/payout/my-payouts', {
       method: 'GET',
     });
   },
 
   async getAllPayouts() {
-    return fetchClient<any[]>('/finance/payout/all', {
+    return fetchClient<Payout[]>('/finance/payout/all', {
       method: 'GET',
     });
   },
 
-  async processPayout(id: number, data: any) {
-    return fetchClient<any>(`/finance/payout/${id}/process`, {
+  async processPayout(id: number, data: ProcessPayoutRequest) {
+    return fetchClient<Payout>(`/finance/payout/${id}/process`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
