@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, use } from 'react';
-import Link from 'next/link';
-import { Room, CreateBookingRequest } from '@/types/api';
+import { Room } from '@/types/api';
 import { RoomService } from '@/services/room.service';
-import { BookingService } from '@/services/booking.service';
 import { getImageUrl } from '@/lib/image-utils';
 
 
@@ -17,7 +15,6 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
     checkOut: '',
     guests: 1
   });
-  const [submitting, setSubmitting] = useState(false);
   const [user, setUser] = useState<any>(null);
 
 
@@ -149,7 +146,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                  {room.propertyDescription && (
                     <div className="mt-8 p-6 bg-slate-50 rounded-3xl border border-slate-100">
                       <h3 className="text-xl font-black text-slate-900 mb-3">Về chỗ nghỉ</h3>
-                      <p className="text-slate-500 font-medium italic">"{room.propertyDescription}"</p>
+                      <p className="text-slate-500 font-medium italic">&ldquo;{room.propertyDescription}&rdquo;</p>
                     </div>
                  )}
               </div>
@@ -212,8 +209,8 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                        </div>
                     </div>
 
-                    <button type="submit" disabled={submitting} className="w-full py-4 bg-gradient-to-r from-primary to-blue-600 text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:opacity-90 transition-opacity shadow-lg shadow-primary/25 disabled:opacity-50">
-                       {submitting ? 'ĐANG XỬ LÝ...' : 'ĐẶT PHÒNG NGAY'}
+                    <button type="submit" className="w-full py-4 bg-gradient-to-r from-primary to-blue-600 text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:opacity-90 transition-opacity shadow-lg shadow-primary/25 disabled:opacity-50">
+                       ĐẶT PHÒNG NGAY
                     </button>
                  </form>
 

@@ -7,6 +7,7 @@ import { RoomService } from '@/services/room.service';
 import { BookingService } from '@/services/booking.service';
 import { useAuth } from '@/hooks/useAuth';
 import { getImageUrl } from '@/lib/image-utils';
+import { API_BASE_URL } from '@/lib/api-client';
 
 
 function PaymentContent() {
@@ -39,14 +40,13 @@ function PaymentContent() {
   useEffect(() => {
     let interval: any;
     if (createdBookingId && !isPaid && paymentMethod === 'bank_transfer') {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://staymaster.somee.com/api';
       interval = setInterval(async () => {
         try {
           // 1. Trigger Sync with SePay (Proactive Check)
-          await fetch(`${apiUrl}/bookings/${createdBookingId}/sync`);
+          await fetch(`${API_BASE_URL}/bookings/${createdBookingId}/sync`);
 
           // 2. Check Local Status
-          const res = await fetch(`${apiUrl}/bookings/${createdBookingId}`);
+          const res = await fetch(`${API_BASE_URL}/bookings/${createdBookingId}`);
           if (res.ok) {
             const data = await res.json();
             if (data.status === 'confirmed') {
@@ -128,7 +128,6 @@ function PaymentContent() {
   // SePay Config
   const bankId = "Sacombank";
   const accountNo = "0385485516";
-  const accountName = "TRAN DUC LONG";
   const description = `BK${createdBookingId}`;
   const qrUrl = `https://qr.sepay.vn/img?acc=${accountNo}&bank=${bankId}&amount=${total}&des=${description}`;
 
@@ -142,7 +141,7 @@ function PaymentContent() {
               <span className="material-symbols-outlined text-sm">lock</span> Secure Checkout
             </div>
             <h1 className="text-slate-900  text-4xl font-black leading-tight tracking-tight">Confirm and Pay</h1>
-            <p className="text-slate-500  text-base">You're just one step away from your stay at {room.propertyName || "the property"}.</p>
+            <p className="text-slate-500  text-base">You&apos;re just one step away from your stay at {room.propertyName || "the property"}.</p>
           </div>
 
           <div className="bg-white  border border-slate-200  rounded-xl p-6 shadow-sm">
@@ -382,7 +381,7 @@ function PaymentContent() {
               )}
 
               <p className="text-[10px] text-slate-400 text-center leading-relaxed mt-6">
-                By confirming, you agree to StayMaster's Terms of Service and Cancellation Policy.
+                By confirming, you agree to StayMaster&apos;s Terms of Service and Cancellation Policy.
               </p>
             </div>
           </div>

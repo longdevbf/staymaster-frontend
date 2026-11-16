@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({
       </head>
       <body className="bg-background-light text-slate-900 antialiased min-h-screen font-sans">
         {children}
+        <Toaster position="top-right" />
       </body>
     </html>
   );

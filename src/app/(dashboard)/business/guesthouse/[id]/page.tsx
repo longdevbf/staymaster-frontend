@@ -77,7 +77,7 @@ export default function MyGuesthouseDetails() {
                 </div>
                 <div className="md:col-span-2">
                   <div className="w-full h-48 rounded-lg overflow-hidden relative group">
-                    <img className="w-full h-full object-cover" data-alt="Map showing Asheville mountain location" data-location="Asheville" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzOaCvaIkT8_9VqBcuZ7sDXmRwHsDXFf69oYPfEs88iYhxlg8y8CLRVw0WBMjZ36-9QT6fv7ZwaDoC9T-D5fWNusL7iT_AlfsbgYGLYi_UqJBqYyH1o7pHV0JoD72A_cvnQAckdXwITtHZUSZt1fGafla0cofUuxNFSz885BNxuWD2AWlXQxTtvns6o9lVCWlTjjkA_tFXxKMufah4DrYuyoxRE4JelM-aX-2xsNF1wkflWtApibq-Vee7mH-BRn2zexuAJrGvR6wY" />
+                    <img className="w-full h-full object-cover" alt="Map showing Asheville mountain location" data-location="Asheville" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzOaCvaIkT8_9VqBcuZ7sDXmRwHsDXFf69oYPfEs88iYhxlg8y8CLRVw0WBMjZ36-9QT6fv7ZwaDoC9T-D5fWNusL7iT_AlfsbgYGLYi_UqJBqYyH1o7pHV0JoD72A_cvnQAckdXwITtHZUSZt1fGafla0cofUuxNFSz885BNxuWD2AWlXQxTtvns6o9lVCWlTjjkA_tFXxKMufah4DrYuyoxRE4JelM-aX-2xsNF1wkflWtApibq-Vee7mH-BRn2zexuAJrGvR6wY" />
                     <div className="absolute inset-0 bg-primary/10 group-hover:bg-transparent transition-colors pointer-events-none"></div>
                     <div className="absolute bottom-4 left-4">
                       <button className="bg-white  px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg flex items-center gap-1 border border-slate-200 ">
@@ -123,13 +123,13 @@ export default function MyGuesthouseDetails() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="col-span-2 h-32 rounded-lg overflow-hidden">
-                  <img className="w-full h-full object-cover" data-alt="Main exterior of the mountain guesthouse" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD36666-S6TS41MP_4zfoO8X99S0eDXQ5FdI1cHW2XxHJve6r80oLIJgqzJmJ6KZmRFpQty_AKO-4a2JDTbg1Bjk7cWLky5R_pVYONGEK4sKKtydvRAERr9fxNI1d9X4aVnc23AR-Y1x7xmCBcbaaiK8DMWUpW9fEtZiA9TG77EZW1Wc7CGgrMuEm4yXKhUsPUkT0VU_YjKiMvSyvLx-e335ZH97yhHxUgUl7XYv8BB819ne5RBHs3i76YepJGO4hd8DSMN3Z5LU7_H" />
+                  <img className="w-full h-full object-cover" alt="Main exterior of the mountain guesthouse" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD36666-S6TS41MP_4zfoO8X99S0eDXQ5FdI1cHW2XxHJve6r80oLIJgqzJmJ6KZmRFpQty_AKO-4a2JDTbg1Bjk7cWLky5R_pVYONGEK4sKKtydvRAERr9fxNI1d9X4aVnc23AR-Y1x7xmCBcbaaiK8DMWUpW9fEtZiA9TG77EZW1Wc7CGgrMuEm4yXKhUsPUkT0VU_YjKiMvSyvLx-e335ZH97yhHxUgUl7XYv8BB819ne5RBHs3i76YepJGO4hd8DSMN3Z5LU7_H" />
                 </div>
                 <div className="h-20 rounded-lg overflow-hidden">
-                  <img className="w-full h-full object-cover" data-alt="Modern rustic bedroom interior" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRL7zysZIrXBEz18h7cCxxtwUaUtjdcyRuB-MrkRF3_4-WdqKM-68cUFAJullBtCMZnOJ-LMCOmyVnlkJm2vs575_gJYw2q0ZK2dFTGSrzpVyCnGMClyQNrU2sTOzpHNrkaGIShPtE3fNv4R2RflI1tszdbl_g9UCMw4wF-l_C4MaHgBqX92COcqd6v-KaAhMWk97MNlrTY1PJxG43jfP28UsB8nMH94dDOHhhJYIokoCz8orkMThafbvvkk2Z5VxnF2pl2noA9QJP" />
+                  <img className="w-full h-full object-cover" alt="Modern rustic bedroom interior" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRL7zysZIrXBEz18h7cCxxtwUaUtjdcyRuB-MrkRF3_4-WdqKM-68cUFAJullBtCMZnOJ-LMCOmyVnlkJm2vs575_gJYw2q0ZK2dFTGSrzpVyCnGMClyQNrU2sTOzpHNrkaGIShPtE3fNv4R2RflI1tszdbl_g9UCMw4wF-l_C4MaHgBqX92COcqd6v-KaAhMWk97MNlrTY1PJxG43jfP28UsB8nMH94dDOHhhJYIokoCz8orkMThafbvvkk2Z5VxnF2pl2noA9QJP" />
                 </div>
                 <div className="h-20 rounded-lg overflow-hidden relative">
-                  <img className="w-full h-full object-cover opacity-60" data-alt="Guesthouse living room with fireplace" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCGO8OcOQ9vJmu7Nk_nfE3zr7Q_1NBz6yLHFoaf_v6tk0T0EfyjT14ummRLzNiFBywUorUBRjSFwVQsBt_ZXvxtrZbt5AY65hqluhNYqxpcvotokEutvO09T2ffLfrFaH0bpKNvN3Ze90qLtO-RQXTlXnxK44uj8wIekFJZbpJVLmoQ7AX1Ev6Nj979Gtkv3rMiD8TNNVjEGVAGUxx9Fk85x5sabb1PxHqfxByNErENRZ0ABTFU2D8mguPCQEU9eFVbBKG64qDriYy0" />
+                  <img className="w-full h-full object-cover opacity-60" alt="Guesthouse living room with fireplace" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCGO8OcOQ9vJmu7Nk_nfE3zr7Q_1NBz6yLHFoaf_v6tk0T0EfyjT14ummRLzNiFBywUorUBRjSFwVQsBt_ZXvxtrZbt5AY65hqluhNYqxpcvotokEutvO09T2ffLfrFaH0bpKNvN3Ze90qLtO-RQXTlXnxK44uj8wIekFJZbpJVLmoQ7AX1Ev6Nj979Gtkv3rMiD8TNNVjEGVAGUxx9Fk85x5sabb1PxHqfxByNErENRZ0ABTFU2D8mguPCQEU9eFVbBKG64qDriYy0" />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="text-white text-sm font-bold">+12</span>
                   </div>

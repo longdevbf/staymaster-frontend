@@ -1,12 +1,12 @@
+import { API_BASE_URL } from './api-client';
+
 /**
  * Helper to handle image URLs from backend, including physical Windows paths
  */
 export const getImageUrl = (url: string | null | undefined) => {
   if (!url) return null;
   
-  // Define base URL once
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "https://staymaster.somee.com/api";
-  const baseUrl = apiBaseUrl.replace(/\/api\/?$/, '');
+  const baseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
 
   // 0. Handle cases where the backend returns hardcoded localhost URLs
   if (url.startsWith('http')) {
@@ -37,9 +37,6 @@ export const getImageUrl = (url: string | null | undefined) => {
     // If no "uploads" is found, but it looks like a relative path, ensure it starts with /
     if (!path.startsWith('/')) path = '/' + path;
   }
-
-  // Optional: Debug logging can be enabled here if needed
-  // console.log(`[getImageUrl] input: ${url} -> output: ${baseUrl}${path}`);
 
   return `${baseUrl}${path}`;
 };

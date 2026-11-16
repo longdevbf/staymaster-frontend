@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export default function LandingPage() {
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">

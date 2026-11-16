@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import { UserService } from "@/services/user.service";
 import { useAuth } from "@/hooks/useAuth";
-import { UserProfile, UpdateProfileRequest, ChangePasswordRequest } from "@/types/api";
+import { UpdateProfileRequest, ChangePasswordRequest } from "@/types/api";
 import { AuthService } from "@/services/auth.service";
-import { getImageUrl } from "@/lib/image-utils";
 
 
 export default function ProfilePage() {
@@ -124,7 +123,7 @@ export default function ProfilePage() {
           <div className="h-32 bg-gradient-to-r from-primary to-blue-600 relative">
             <div className="absolute -bottom-12 left-8 h-24 w-24 bg-white rounded-full border-4 border-white overflow-hidden flex justify-center items-center font-bold text-3xl">
               {(user.avatar || (user as any).Avatar) ?
-                <img src={user.avatar || (user as any).Avatar} className="w-full h-full object-cover" /> :
+                <img src={user.avatar || (user as any).Avatar} alt="Avatar" className="w-full h-full object-cover" /> :
                 (user.fullName || (user as any).FullName || "?").charAt(0).toUpperCase()}
             </div>
           </div>

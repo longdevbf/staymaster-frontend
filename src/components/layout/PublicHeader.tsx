@@ -75,7 +75,7 @@ export function PublicHeader() {
                     <span className="text-[10px] text-slate-500 uppercase tracking-wider">{user.role || 'Guest'}</span>
                   </div>
                   <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20 overflow-hidden ring-offset-2 ring-primary/20 transition-all focus:ring-2">
-                    {user.avatar ? <img src={user.avatar} className="w-full h-full object-cover" /> : (user.fullName?.charAt(0) || 'U')}
+                    {user.avatar ? <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" /> : (user.fullName?.charAt(0) || 'U')}
                   </div>
                 </button>
 

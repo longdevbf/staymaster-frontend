@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { StatisticsService } from "@/services/statistics.service";
 import { BookingService } from "@/services/booking.service";
 import { PropertyService, Property } from "@/services/property.service";
-import { Booking } from "@/types/api";
 import { getImageUrl } from "@/lib/image-utils";
 
 

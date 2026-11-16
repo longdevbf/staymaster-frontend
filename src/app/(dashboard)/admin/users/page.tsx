@@ -72,7 +72,7 @@ export default function AdminUsers() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-4">
                         <div className="h-10 w-10 rounded-full bg-slate-200  flex items-center justify-center text-xl font-bold border border-slate-200  overflow-hidden">
-                          {user.avatar ? <img src={user.avatar} className="w-full h-full object-cover" /> : user.fullName.charAt(0).toUpperCase()}
+                          {user.avatar ? <img src={user.avatar} alt={user.fullName} className="w-full h-full object-cover" /> : user.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
                           <p className="font-bold text-slate-900 ">{user.fullName}</p>

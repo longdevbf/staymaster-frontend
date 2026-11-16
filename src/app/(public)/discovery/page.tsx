@@ -5,12 +5,11 @@ import { useEffect, useState, useMemo } from "react";
 import { RoomService } from "@/services/room.service";
 import { BookingService } from "@/services/booking.service";
 import { Room, Booking } from "@/types/api";
-import { format, isWithinInterval, parseISO, areIntervalsOverlapping } from "date-fns";
+import { format, parseISO, areIntervalsOverlapping } from "date-fns";
 import { getImageUrl } from "@/lib/image-utils";
 
 
 export default function CustomerDiscovery() {
-  const [user, setUser] = useState<any>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,18 +30,11 @@ export default function CustomerDiscovery() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-          setUser(JSON.parse(storedUser));
-        }
-
         const [roomData, bookingData] = await Promise.all([
           RoomService.getAllRooms(),
           BookingService.getAllBookings().catch(() => []) 
         ]);
         
-        console.log("DEBUG: ALL ROOMS RECEIVED:", roomData);
-
         const validRooms = roomData.filter(r => 
           r.status?.toLowerCase() !== 'deleted' && 
           (r.isApproved === true || r.isApproved === null)
@@ -309,7 +301,6 @@ export default function CustomerDiscovery() {
                       alt={room.name} 
                       src={displayImageUrl} 
                       onError={(e) => {
-                        console.log("Image Load Failed:", displayImageUrl);
                         (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=800&q=80';
                       }}
                     />

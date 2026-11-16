@@ -58,7 +58,7 @@ export default function AdminFinanceOverview() {
       setIsUploading(true);
       const { url } = await UploadService.uploadImage(uploadFile);
       setProcessForm(prev => ({ ...prev, proofImageUrl: url }));
-    } catch (err) {
+    } catch {
       alert("Upload failed. Please try again.");
     } finally {
       setIsUploading(false);
@@ -78,7 +78,7 @@ export default function AdminFinanceOverview() {
       setUploadFile(null);
       fetchAllPayouts();
       fetchSummary();
-    } catch (err) {
+    } catch {
       alert("Failed to process payout.");
     } finally {
       setIsProcessing(false);
@@ -182,7 +182,7 @@ export default function AdminFinanceOverview() {
               ) : payouts.length === 0 ? (
                 <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-medium">No payout requests found.</td></tr>
               ) : (
-                payouts.sort((a, b) => a.status === 'pending' ? -1 : 1).map((p) => (
+                [...payouts].sort((a, b) => Number(a.status !== 'pending') - Number(b.status !== 'pending')).map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="text-xs font-bold text-on-surface">#{p.id.toString().padStart(6, '0')}</div>

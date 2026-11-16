@@ -9,7 +9,7 @@ import { UpdateProfileRequest } from "@/types/api";
 type TabType = 'personal' | 'business' | 'bank';
 
 export default function BusinessSettings() {
-  const { user, updateProfile } = useAuth();
+  const { updateProfile } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('personal');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -131,7 +131,7 @@ export default function BusinessSettings() {
     try {
       await PartnerService.deleteBankAccount(id);
       setBankAccounts(bankAccounts.filter(p => p.id !== id));
-    } catch (error) {
+    } catch {
       alert("Delete failed");
     }
   };

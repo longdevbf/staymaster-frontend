@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/forms";
-@plugin "@tailwindcss/container-queries";
 
 @theme {
   --color-on-secondary-fixed: #0f172a;

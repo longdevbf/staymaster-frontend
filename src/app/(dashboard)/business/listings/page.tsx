@@ -155,7 +155,7 @@ export default function BusinessListings() {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      let uploadedUrls: string[] = [];
+      const uploadedUrls: string[] = [];
       if (files && files.length > 0 ) {
         for (let i = 0 ; i < files.length; i++) {
           const data = await UploadService.uploadImage(files[i]);
@@ -195,7 +195,7 @@ export default function BusinessListings() {
         <div className="max-w-md space-y-2">
           <h1 className="text-3xl font-extrabold text-slate-900 ">Welcome, Partner!</h1>
           <p className="text-slate-500 ">
-            You don't have a registered guesthouse yet. Once you set one up, you'll be able to post rooms and manage bookings.
+            You don&apos;t have a registered guesthouse yet. Once you set one up, you&apos;ll be able to post rooms and manage bookings.
           </p>
         </div>
         <button className="px-8 py-3 bg-primary text-white font-bold rounded-xl" onClick={() => alert("Contact admin to initialize property.")}>

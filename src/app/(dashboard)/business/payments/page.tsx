@@ -95,7 +95,7 @@ export default function BusinessPaymentsEarnings() {
       setPayoutForm({ amount: 0, bankName: "", accountNumber: "", accountHolder: "" });
       fetchPayouts(); // Refresh list
       // Optionally refresh summary if balance changes immediately (usually pending)
-    } catch (err) {
+    } catch {
       alert("Failed to submit payout request. Please try again.");
     } finally {
       setIsSubmitting(false);

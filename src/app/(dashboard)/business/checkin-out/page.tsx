@@ -5,7 +5,7 @@ import { BookingService } from "@/services/booking.service";
 import { toast } from "react-hot-toast";
 import { 
   Calendar, CheckCircle2, LogIn, LogOut, Search, User, 
-  MapPin, Phone, Mail, Clock, ArrowRight, Loader2,
+  Clock, Loader2,
   AlertCircle
 } from "lucide-react";
 import { format } from "date-fns";
@@ -41,7 +41,7 @@ export default function CheckInOutPage() {
       await BookingService.checkIn(id);
       toast.success("Check-in thành công!");
       fetchBookings();
-    } catch (error) {
+    } catch {
       toast.error("Lỗi khi check-in");
     } finally {
       setProcessingId(null);
@@ -56,7 +56,7 @@ export default function CheckInOutPage() {
       await BookingService.complete(id);
       toast.success("Checkout thành công! Tiền đã được cộng vào số dư của bạn.");
       fetchBookings();
-    } catch (error) {
+    } catch {
       toast.error("Lỗi khi checkout");
     } finally {
       setProcessingId(null);

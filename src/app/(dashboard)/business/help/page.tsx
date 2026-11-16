@@ -21,7 +21,7 @@ export default function BusinessHelpCenter() {
 <div className="text-slate-400 flex bg-white  items-center justify-center pl-6">
 <span className="material-symbols-outlined">search</span>
 </div>
-<input className="form-input flex w-full flex-1 border-none bg-white  focus:ring-0 text-slate-900  h-full placeholder:text-slate-400 px-4 text-lg font-normal" placeholder="Search for help articles, FAQs, and more..." value="" />
+<input className="form-input flex w-full flex-1 border-none bg-white  focus:ring-0 text-slate-900  h-full placeholder:text-slate-400 px-4 text-lg font-normal" placeholder="Search for help articles, FAQs, and more..." />
 <div className="bg-white  pr-3 flex items-center">
 <button className="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-lg font-bold transition-all">Search</button>
 </div>
