@@ -1,5 +1,5 @@
 import { fetchClient } from '@/lib/api-client';
-import { Room, CreateRoomRequest, UpdateRoomRequest, RoomAvailabilityResponse } from '@/types/api';
+import { Room, CreateRoomRequest, UpdateRoomRequest, RoomAvailabilityResponse, Amenity } from '@/types/api';
 
 export const RoomService = {
   /**
@@ -85,6 +85,11 @@ export const RoomService = {
     return fetchClient<{ message: string }>(`/rooms/${id}/show`, {
       method: 'PUT',
     });
+  },
+
+  /** Danh sách tiện ích để chọn khi đăng phòng */
+  async getAmenities() {
+    return fetchClient<Amenity[]>('/amenities', { method: 'GET' });
   },
 
   /**

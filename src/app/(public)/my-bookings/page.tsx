@@ -17,6 +17,7 @@ export default function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>('all');
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   useEffect(() => {
     BookingService.getMyBookings()
@@ -29,6 +30,17 @@ export default function MyBookingsPage() {
   }, []);
 
   const filteredBookings = bookings.filter(b => filter === 'all' || normalizeBookingStatus(b.status) === filter);
+
+  const handleInvoice = async (booking: Booking) => {
+    setDownloadingId(booking.id);
+    try {
+      await BookingService.downloadInvoice(booking.id);
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Không tải được hoá đơn");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const handleCancel = async (booking: Booking) => {
     if (!confirm(`Hủy đơn #${booking.id} (${booking.roomName})?`)) return;
@@ -146,6 +158,16 @@ export default function MyBookingsPage() {
                      </Link>
                      
                      <div className="flex gap-3">
+                        {status === 'completed' && (
+                           <button
+                              onClick={() => handleInvoice(booking)}
+                              disabled={downloadingId === booking.id}
+                              className="px-6 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-colors disabled:opacity-50 flex items-center gap-2"
+                           >
+                              <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+                              {downloadingId === booking.id ? 'Đang tải...' : 'Tải hoá đơn PDF'}
+                           </button>
+                        )}
                         {status === 'pending' && (
                            <button
                               onClick={() => handleCancel(booking)}

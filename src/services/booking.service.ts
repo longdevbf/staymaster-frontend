@@ -1,4 +1,4 @@
-import { fetchClient } from '@/lib/api-client';
+import { fetchClient, downloadFile } from '@/lib/api-client';
 import { Booking, CreateBookingRequest } from '@/types/api';
 
 export const BookingService = {
@@ -37,6 +37,13 @@ export const BookingService = {
     return fetchClient<Booking>(`/bookings/${id}`, {
       method: 'GET',
     });
+  },
+
+  /**
+   * Download the PDF invoice of a completed booking
+   */
+  async downloadInvoice(id: number) {
+    return downloadFile(`/bookings/${id}/invoice`, `INV-${String(id).padStart(6, '0')}.pdf`);
   },
 
   /**

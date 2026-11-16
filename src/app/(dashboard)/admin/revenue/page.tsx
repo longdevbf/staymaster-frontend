@@ -1,295 +1,229 @@
+"use client";
 
-export default function AdminRevenueAnalytics() {
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { StatisticsService } from "@/services/statistics.service";
+import { MonthlyRevenue, RevenueReport } from "@/types/api";
+
+const MONTH_OPTIONS = [6, 12, 24];
+const BAR_COLOR = "#135bec";
+
+function formatVnd(value: number) {
+  return `${value.toLocaleString("vi-VN")} đ`;
+}
+
+function shortVnd(value: number) {
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)} tỷ`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} tr`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)} k`;
+  return String(value);
+}
+
+function monthLabel(month: string) {
+  const [y, m] = month.split("-");
+  return `T${Number(m)}/${y.slice(2)}`;
+}
+
+function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <>
-      <div className="p-8 max-w-7xl mx-auto space-y-8">
-        {/*  Page Header & Global Filters  */}
-        <div className="flex flex-col md:flex-row justify-between items-end gap-4">
-          <div className="space-y-1">
-            <h1 className="text-[30px] font-extrabold tracking-tighter text-on-background leading-tight">Revenue Deep-Dive</h1>
-            <p className="text-sm text-slate-500">Financial analysis for Q3 2023 performance indicators</p>
-          </div>
-          <div className="flex gap-2">
-            <div className="flex items-center bg-surface border border-outline-variant px-3 py-2 rounded-lg shadow-sm">
-              <span className="material-symbols-outlined text-slate-400 mr-2 text-sm">calendar_today</span>
-              <select className="bg-transparent border-none text-sm font-semibold p-0 focus:ring-0 cursor-pointer">
-                <option>Last 30 Days</option>
-                <option>Last Quarter</option>
-                <option>Year to Date</option>
-              </select>
-            </div>
-            <button className="bg-primary text-white px-4 py-2 rounded-lg font-bold text-sm shadow-sm hover:opacity-90 flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">download</span> Export Report
-            </button>
-          </div>
+    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="text-2xl font-extrabold text-slate-900 mt-1">{value}</p>
+      {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
+    </div>
+  );
+}
+
+/** Cột doanh thu theo tháng: một chuỗi, một màu; rê chuột hoặc focus để xem số liệu từng tháng. */
+function MonthlyBars({ data }: { data: MonthlyRevenue[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const max = Math.max(...data.map(d => d.revenue), 1);
+  const ticks = [1, 0.5, 0];
+
+  return (
+    <div className="relative">
+      <div className="flex">
+        <div className="flex flex-col justify-between h-56 pr-2 text-[10px] text-slate-400 text-right w-12 shrink-0">
+          {ticks.map(t => <span key={t}>{shortVnd(max * t)}</span>)}
         </div>
-        {/*  Bento Grid: Key KPI Cards  */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50 space-y-4">
-            <div className="flex justify-between items-start">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <span className="material-symbols-outlined text-primary">payments</span>
+        <div className="relative flex-1 h-56">
+          {ticks.map(t => (
+            <div key={t} className="absolute inset-x-0 border-t border-slate-100" style={{ top: `${(1 - t) * 100}%` }} />
+          ))}
+          <div className="absolute inset-0 flex items-end gap-[2px]">
+            {data.map((d, i) => (
+              <div
+                key={d.month}
+                className="relative flex-1 h-full flex items-end cursor-default outline-none"
+                onMouseEnter={() => setActive(i)}
+                onMouseLeave={() => setActive(null)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+                tabIndex={0}
+                aria-label={`${monthLabel(d.month)}: ${formatVnd(d.revenue)}, ${d.bookings} đơn`}
+              >
+                <div
+                  className="w-full max-w-10 mx-auto rounded-t-[4px] transition-opacity"
+                  style={{
+                    height: `${(d.revenue / max) * 100}%`,
+                    minHeight: d.revenue > 0 ? 2 : 0,
+                    background: BAR_COLOR,
+                    opacity: active === null || active === i ? 1 : 0.45,
+                  }}
+                />
+                {active === i && (
+                  <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap bg-slate-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg pointer-events-none">
+                    <p className="font-bold">{monthLabel(d.month)}</p>
+                    <p>{formatVnd(d.revenue)}</p>
+                    <p className="text-slate-300">{d.bookings} đơn</p>
+                  </div>
+                )}
               </div>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">+12.4%</span>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Gross Revenue</p>
-              <h2 className="text-2xl font-extrabold text-on-background">2.48M</h2>
-            </div>
-            <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-primary w-3/4"></div>
-            </div>
-          </div>
-          <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50 space-y-4">
-            <div className="flex justify-between items-start">
-              <div className="p-2 bg-tertiary/10 rounded-lg">
-                <span className="material-symbols-outlined text-tertiary">sell</span>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">+8.2%</span>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Service Fees</p>
-              <h2 className="text-2xl font-extrabold text-on-background">342.1K</h2 >
-            </div>
-            <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-tertiary w-1/2"></div>
-            </div>
-          </div>
-          <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50 space-y-4">
-            <div className="flex justify-between items-start">
-              <div className="p-2 bg-slate-100 rounded-lg">
-                <span className="material-symbols-outlined text-slate-600">receipt_long</span>
-              </div>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded-full">-1.4%</span>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Avg. Booking</p>
-              <h2 className="text-2xl font-extrabold text-on-background">1,142 VND</h2>
-            </div>
-            <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-slate-400 w-2/3"></div>
-            </div>
-          </div>
-          <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50 space-y-4">
-            <div className="flex justify-between items-start">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <span className="material-symbols-outlined text-primary">auto_graph</span>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">+22%</span>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Forecasted (Q4)</p>
-              <h2 className="text-2xl font-extrabold text-on-background">3.1M</h2>
-            </div>
-            <div className="flex gap-1">
-              <div className="h-1 flex-1 bg-primary rounded-full"></div>
-              <div className="h-1 flex-1 bg-primary rounded-full"></div>
-              <div className="h-1 flex-1 bg-primary/20 rounded-full"></div>
-              <div className="h-1 flex-1 bg-primary/20 rounded-full"></div>
-            </div>
-          </div>
-        </div>
-        {/*  Revenue Streams & Forecast Chart Area  */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/*  Main Comparison Chart  */}
-          <div className="lg:col-span-2 bg-surface p-8 rounded-xl shadow-sm border border-outline-variant/50">
-            <div className="flex justify-between items-center mb-8">
-              <div>
-                <h3 className="text-lg font-bold text-on-background">Revenue Comparison</h3>
-                <p className="text-xs text-slate-400">Booking Revenue vs Service Fees (Monthly)</p>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-primary"></span>
-                  <span className="text-[10px] font-bold uppercase text-slate-500">Bookings</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-tertiary"></span>
-                  <span className="text-[10px] font-bold uppercase text-slate-500">Fees</span>
-                </div>
-              </div>
-            </div>
-            <div className="relative h-64 w-full flex items-end gap-4 px-4 border-b border-slate-100 pb-2">
-              {/*  Simulated Chart Bars  */}
-              <div className="flex-1 flex flex-col justify-end gap-1 group">
-                <div className="w-full bg-tertiary/20 h-[30%] rounded-t-sm group-hover:bg-tertiary/40 transition-colors"></div>
-                <div className="w-full bg-primary h-[60%] rounded-t-sm group-hover:bg-primary/80 transition-colors"></div>
-                <span className="absolute -bottom-6 left-0 right-0 text-center text-[10px] font-bold text-slate-400">JAN</span>
-              </div>
-              <div className="flex-1 flex flex-col justify-end gap-1 group">
-                <div className="w-full bg-tertiary/20 h-[35%] rounded-t-sm"></div>
-                <div className="w-full bg-primary h-[65%] rounded-t-sm"></div>
-                <span className="absolute -bottom-6 left-0 right-0 text-center text-[10px] font-bold text-slate-400">FEB</span>
-              </div>
-              <div className="flex-1 flex flex-col justify-end gap-1 group">
-                <div className="w-full bg-tertiary/20 h-[40%] rounded-t-sm"></div>
-                <div className="w-full bg-primary h-[75%] rounded-t-sm"></div>
-                <span className="absolute -bottom-6 left-0 right-0 text-center text-[10px] font-bold text-slate-400">MAR</span>
-              </div>
-              <div className="flex-1 flex flex-col justify-end gap-1 group">
-                <div className="w-full bg-tertiary/20 h-[38%] rounded-t-sm"></div>
-                <div className="w-full bg-primary h-[85%] rounded-t-sm"></div>
-                <span className="absolute -bottom-6 left-0 right-0 text-center text-[10px] font-bold text-slate-400">APR</span>
-              </div>
-              <div className="flex-1 flex flex-col justify-end gap-1 group relative">
-                <div className="w-full bg-tertiary/20 h-[45%] rounded-t-sm"></div>
-                <div className="w-full bg-primary h-[95%] rounded-t-sm"></div>
-                <span className="absolute -bottom-6 left-0 right-0 text-center text-[10px] font-bold text-slate-400">MAY</span>
-                {/*  Tooltip Simulation  */}
-                <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-on-background text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                  284,000
-                </div>
-              </div>
-              <div className="flex-1 flex flex-col justify-end gap-1 group">
-                <div className="w-full bg-tertiary/20 h-[30%] rounded-t-sm"></div>
-                <div className="w-full bg-primary h-[50%] rounded-t-sm"></div>
-                <span className="absolute -bottom-6 left-0 right-0 text-center text-[10px] font-bold text-slate-400">JUN</span>
-              </div>
-            </div>
-          </div>
-          {/*  Top Property Types  */}
-          <div className="bg-surface p-8 rounded-xl shadow-sm border border-outline-variant/50">
-            <h3 className="text-lg font-bold text-on-background mb-6">Property Performance</h3>
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="font-medium text-slate-600">Luxury Villas</span>
-                  <span className="font-bold text-on-background">1.2M</span>
-                </div>
-                <div className="h-2 w-full bg-slate-100 rounded-full">
-                  <div className="h-full bg-primary w-[85%] rounded-full"></div>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="font-medium text-slate-600">Urban Lofts</span>
-                  <span className="font-bold text-on-background">640K</span>
-                </div>
-                <div className="h-2 w-full bg-slate-100 rounded-full">
-                  <div className="h-full bg-primary w-[55%] rounded-full"></div>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="font-medium text-slate-600">Beachfront</span>
-                  <span className="font-bold text-on-background">420K</span>
-                </div>
-                <div className="h-2 w-full bg-slate-100 rounded-full">
-                  <div className="h-full bg-primary w-[40%] rounded-full"></div>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="font-medium text-slate-600">Cabins</span>
-                  <span className="font-bold text-on-background">220K</span>
-                </div>
-                <div className="h-2 w-full bg-slate-100 rounded-full">
-                  <div className="h-full bg-primary w-[20%] rounded-full"></div>
-                </div>
-              </div>
-            </div>
-            <div className="mt-8 pt-6 border-t border-slate-50">
-              <button className="w-full py-2 text-xs font-bold text-primary hover:bg-primary/5 rounded-lg transition-colors">VIEW DETAILED BREAKDOWN</button>
-            </div>
-          </div>
-        </div>
-        {/*  Geographic Distribution & Detailed Ledger  */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/*  Map Distribution  */}
-          <div className="bg-surface p-8 rounded-xl shadow-sm border border-outline-variant/50 relative overflow-hidden min-h-[400px]">
-            <div className="relative z-10 flex justify-between items-start mb-4">
-              <div>
-                <h3 className="text-lg font-bold text-on-background">Geographic Distribution</h3>
-                <p className="text-xs text-slate-400">Revenue concentration by major cities</p>
-              </div>
-              <div className="bg-white/90 backdrop-blur p-2 rounded-lg border border-slate-100 shadow-sm text-[10px] font-bold">
-                TOP: <span className="text-primary">LONDON</span>
-              </div>
-            </div>
-            {/*  Simulated Map Overlay  */}
-            <div className="absolute inset-0 bg-slate-50 flex items-center justify-center">
-              <div className="w-full h-full opacity-20 grayscale mix-blend-multiply bg-[url('https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=2074&auto=format&fit=crop')]" data-alt="Subtle world map background texture"></div>
-              <div className="absolute w-12 h-12 bg-primary/20 rounded-full animate-pulse border border-primary flex items-center justify-center" style={{ top: "40%", left: "45%" }}>
-                <div className="w-4 h-4 bg-primary rounded-full"></div>
-              </div>
-              <div className="absolute w-8 h-8 bg-primary/20 rounded-full border border-primary flex items-center justify-center" style={{ top: "30%", left: "70%" }}>
-                <div className="w-3 h-3 bg-primary rounded-full"></div>
-              </div>
-              <div className="absolute w-10 h-10 bg-primary/20 rounded-full border border-primary flex items-center justify-center" style={{ top: "60%", left: "30%" }}>
-                <div className="w-3.5 h-3.5 bg-primary rounded-full"></div>
-              </div>
-            </div>
-            <div className="absolute bottom-8 left-8 right-8 grid grid-cols-3 gap-4">
-              <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Europe</p>
-                <p className="text-sm font-extrabold">1.42M</p>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                <p className="text-[10px] font-bold text-slate-400 uppercase">N. America</p>
-                <p className="text-sm font-extrabold">840K</p>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Asia-Pacific</p>
-                <p className="text-sm font-extrabold">220K</p>
-              </div>
-            </div>
-          </div>
-          {/*  Transactional Ledger  */}
-          <div className="bg-surface rounded-xl shadow-sm border border-outline-variant/50 flex flex-col">
-            <div className="p-8 border-b border-slate-50 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-on-background">Recent Revenue Influx</h3>
-              <span className="material-symbols-outlined text-slate-400 cursor-pointer hover:text-primary transition-colors">more_horiz</span>
-            </div>
-            <div className="flex-1 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50/50 text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                  <tr>
-                    <th className="px-8 py-4">Transaction ID</th>
-                    <th className="px-4 py-4">Property</th>
-                    <th className="px-4 py-4">Type</th>
-                    <th className="px-4 py-4 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  <tr className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-8 py-4 font-mono text-xs text-slate-500">TXN-49201</td>
-                    <td className="px-4 py-4 font-bold">Azure Bay Villa</td>
-                    <td className="px-4 py-4"><span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[10px] font-bold">BOOKING</span></td>
-                    <td className="px-4 py-4 text-right font-extrabold">4,200.00 VND</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-8 py-4 font-mono text-xs text-slate-500">TXN-49198</td>
-                    <td className="px-4 py-4 font-bold">Skyline Penthouse</td>
-                    <td className="px-4 py-4"><span className="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded text-[10px] font-bold">SERVICE</span></td>
-                    <td className="px-4 py-4 text-right font-extrabold">184.50 VND</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-8 py-4 font-mono text-xs text-slate-500">TXN-49195</td>
-                    <td className="px-4 py-4 font-bold">Cedar Creek Cabin</td>
-                    <td className="px-4 py-4"><span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[10px] font-bold">BOOKING</span></td>
-                    <td className="px-4 py-4 text-right font-extrabold">890.00 VND</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-8 py-4 font-mono text-xs text-slate-500">TXN-49192</td>
-                    <td className="px-4 py-4 font-bold">Global Host Fee</td>
-                    <td className="px-4 py-4"><span className="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded text-[10px] font-bold">SERVICE</span></td>
-                    <td className="px-4 py-4 text-right font-extrabold">2,105.00 VND</td>
-                  </tr>
-                  <tr className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-8 py-4 font-mono text-xs text-slate-500">TXN-49189</td>
-                    <td className="px-4 py-4 font-bold">London Mews</td>
-                    <td className="px-4 py-4"><span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[10px] font-bold">BOOKING</span></td>
-                    <td className="px-4 py-4 text-right font-extrabold">1,540.00 VND</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div className="p-4 border-t border-slate-50 text-center">
-              <button className="text-xs font-bold text-slate-500 hover:text-on-background transition-colors">LOAD MORE TRANSACTIONS</button>
-            </div>
+            ))}
           </div>
         </div>
       </div>
-    </>
+      <div className="flex pl-12 mt-2 gap-[2px]">
+        {data.map((d, i) => (
+          <span key={d.month} className="flex-1 text-center text-[10px] text-slate-400">
+            {data.length <= 12 || i % 2 === 0 ? monthLabel(d.month) : ""}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function AdminRevenueAnalytics() {
+  const [months, setMonths] = useState(12);
+  const [report, setReport] = useState<RevenueReport | null>(null);
+  const [showTable, setShowTable] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    StatisticsService.getRevenueReport(months)
+      .then(data => { if (!cancelled) setReport(data); })
+      .catch(() => toast.error("Không tải được báo cáo doanh thu"));
+    return () => { cancelled = true; };
+  }, [months]);
+
+  const periodRevenue = report?.monthly.reduce((sum, m) => sum + m.revenue, 0) ?? 0;
+  const periodBookings = report?.monthly.reduce((sum, m) => sum + m.bookings, 0) ?? 0;
+
+  return (
+    <div className="p-8 max-w-7xl mx-auto space-y-8">
+      <div className="flex flex-col md:flex-row justify-between md:items-end gap-4">
+        <div className="space-y-1">
+          <h1 className="text-[30px] font-extrabold tracking-tighter text-on-background leading-tight">Báo cáo doanh thu</h1>
+          <p className="text-sm text-slate-500">Doanh thu từ các đơn không bị huỷ, tính theo ngày tạo đơn.</p>
+        </div>
+        <div className="flex p-1 bg-slate-100 rounded-lg" role="group" aria-label="Khoảng thời gian">
+          {MONTH_OPTIONS.map(m => (
+            <button
+              key={m}
+              onClick={() => setMonths(m)}
+              aria-pressed={months === m}
+              className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${
+                months === m ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              {m} tháng
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {!report ? (
+        <div className="flex justify-center py-24">
+          <div className="h-10 w-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatTile label={`Doanh thu ${months} tháng`} value={formatVnd(periodRevenue)} hint={`${periodBookings} đơn`} />
+            <StatTile label="Tổng doanh thu" value={formatVnd(report.totalRevenue)} hint="Toàn bộ thời gian" />
+            <StatTile label="Giá trị đơn trung bình" value={formatVnd(report.averageBookingValue)} />
+            <StatTile
+              label="Đơn hoàn tất / huỷ"
+              value={`${report.completedBookings} / ${report.cancelledBookings}`}
+              hint={`Trên ${report.totalBookings} đơn`}
+            />
+          </div>
+
+          <section className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-bold text-slate-900">Doanh thu theo tháng</h2>
+              <button onClick={() => setShowTable(v => !v)} className="text-xs font-bold text-primary hover:underline">
+                {showTable ? "Xem biểu đồ" : "Xem dạng bảng"}
+              </button>
+            </div>
+            {showTable ? (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[10px] uppercase tracking-widest text-slate-500 border-b border-slate-100">
+                    <th className="py-2">Tháng</th>
+                    <th className="py-2 text-right">Doanh thu</th>
+                    <th className="py-2 text-right">Số đơn</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.monthly.map(m => (
+                    <tr key={m.month} className="border-b border-slate-50">
+                      <td className="py-2">{monthLabel(m.month)}</td>
+                      <td className="py-2 text-right font-bold">{formatVnd(m.revenue)}</td>
+                      <td className="py-2 text-right">{m.bookings}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <MonthlyBars data={report.monthly} />
+            )}
+          </section>
+
+          <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <h2 className="text-lg font-bold text-slate-900 p-6 pb-4">Cơ sở có doanh thu cao nhất</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left text-[10px] uppercase tracking-widest text-slate-500">
+                    <th className="px-6 py-3">Cơ sở</th>
+                    <th className="px-6 py-3">Thành phố</th>
+                    <th className="px-6 py-3 text-right">Số đơn</th>
+                    <th className="px-6 py-3 text-right">Doanh thu</th>
+                    <th className="px-6 py-3 w-1/4">Tỷ trọng</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {report.topProperties.length === 0 ? (
+                    <tr><td colSpan={5} className="px-6 py-10 text-center text-slate-500">Chưa có doanh thu.</td></tr>
+                  ) : (
+                    report.topProperties.map(p => {
+                      const share = report.totalRevenue > 0 ? (p.revenue / report.totalRevenue) * 100 : 0;
+                      return (
+                        <tr key={p.propertyId}>
+                          <td className="px-6 py-3 font-bold text-slate-900">{p.propertyName}</td>
+                          <td className="px-6 py-3 text-slate-500">{p.city}</td>
+                          <td className="px-6 py-3 text-right">{p.bookings}</td>
+                          <td className="px-6 py-3 text-right font-bold">{formatVnd(p.revenue)}</td>
+                          <td className="px-6 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div className="h-full rounded-full" style={{ width: `${share}%`, background: BAR_COLOR }} />
+                              </div>
+                              <span className="text-xs text-slate-500 w-10 text-right">{share.toFixed(0)}%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
   );
 }

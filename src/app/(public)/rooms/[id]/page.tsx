@@ -1,56 +1,61 @@
 "use client";
 
 import React, { useEffect, useState, use } from 'react';
+import toast from 'react-hot-toast';
 import { Room } from '@/types/api';
 import { RoomService } from '@/services/room.service';
 import { getImageUrl } from '@/lib/image-utils';
+import { amenityDisplay } from '@/lib/amenities';
+import { useAuth } from '@/hooks/useAuth';
 
 
 export default function RoomDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const { user } = useAuth();
   const [room, setRoom] = useState<Room | null>(null);
   const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(false);
   const [bookingData, setBookingData] = useState({
     checkIn: '',
     checkOut: '',
     guests: 1
   });
-  const [user, setUser] = useState<any>(null);
-
-
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) setUser(JSON.parse(storedUser));
-    
-    fetchRoom();
+    RoomService.getRoomById(parseInt(id))
+      .then(setRoom)
+      .catch(err => console.error("Failed to fetch room:", err))
+      .finally(() => setLoading(false));
   }, [id]);
-
-  const fetchRoom = async () => {
-    try {
-      const data = await RoomService.getRoomById(parseInt(id));
-      setRoom(data);
-    } catch (err) {
-      console.error("Failed to fetch room:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      alert("Please login to book a room!");
+      toast.error("Vui lòng đăng nhập để đặt phòng");
       window.location.href = '/login';
       return;
     }
 
-    if (!bookingData.checkIn || !bookingData.checkOut) {
-      alert("Please select check-in and check-out dates!");
+    const { checkIn, checkOut, guests } = bookingData;
+    if (!checkIn || !checkOut || new Date(checkIn) >= new Date(checkOut)) {
+      toast.error("Vui lòng chọn ngày nhận phòng trước ngày trả phòng");
       return;
     }
 
-    const { checkIn, checkOut, guests } = bookingData;
+    // Kiểm tra phòng còn trống trước khi sang trang thanh toán (SRS 2c)
+    setChecking(true);
+    try {
+      const { unavailableRoomIds } = await RoomService.getAvailability(checkIn, checkOut);
+      if (unavailableRoomIds.includes(room!.id)) {
+        toast.error("Phòng đã kín trong khoảng ngày này, vui lòng chọn ngày khác");
+        return;
+      }
+    } catch {
+      // Không kiểm tra được thì vẫn cho đi tiếp; backend sẽ kiểm tra lại khi tạo đơn
+    } finally {
+      setChecking(false);
+    }
+
     window.location.href = `/booking/payment?roomId=${room!.id}&checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}`;
   };
 
@@ -153,26 +158,20 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
 
               <div className="mb-12 border-t border-slate-100 pt-10">
                 <h2 className="text-2xl font-black text-slate-900 mb-6">Tiện nghi chính</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-6">
-                   <div className="flex items-center gap-3 text-slate-700 font-bold">
-                      <span className="material-symbols-outlined text-primary">wifi</span> Wifi tốc độ cao
-                   </div>
-                   <div className="flex items-center gap-3 text-slate-700 font-bold">
-                      <span className="material-symbols-outlined text-primary">ac_unit</span> Điều hòa nhiệt độ
-                   </div>
-                   <div className="flex items-center gap-3 text-slate-700 font-bold">
-                      <span className="material-symbols-outlined text-primary">coffee_maker</span> Máy pha cà phê
-                   </div>
-                   <div className="flex items-center gap-3 text-slate-700 font-bold">
-                      <span className="material-symbols-outlined text-primary">tv</span> TV thông minh
-                   </div>
-                   <div className="flex items-center gap-3 text-slate-700 font-bold">
-                      <span className="material-symbols-outlined text-primary">shower</span> Phòng tắm riêng
-                   </div>
-                   <div className="flex items-center gap-3 text-slate-700 font-bold">
-                      <span className="material-symbols-outlined text-primary">kitchen</span> Tủ lạnh
-                   </div>
-                </div>
+                {room.amenities && room.amenities.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-6">
+                    {room.amenities.map(a => {
+                      const { icon, label } = amenityDisplay(a);
+                      return (
+                        <div key={a.id} className="flex items-center gap-3 text-slate-700 font-bold">
+                          <span className="material-symbols-outlined text-primary">{icon}</span> {label}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-slate-400 font-medium">Chủ nhà chưa cập nhật tiện nghi cho phòng này.</p>
+                )}
               </div>
            </div>
 
@@ -209,8 +208,8 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                        </div>
                     </div>
 
-                    <button type="submit" className="w-full py-4 bg-gradient-to-r from-primary to-blue-600 text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:opacity-90 transition-opacity shadow-lg shadow-primary/25 disabled:opacity-50">
-                       ĐẶT PHÒNG NGAY
+                    <button type="submit" disabled={checking} className="w-full py-4 bg-gradient-to-r from-primary to-blue-600 text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:opacity-90 transition-opacity shadow-lg shadow-primary/25 disabled:opacity-50">
+                       {checking ? 'ĐANG KIỂM TRA...' : 'ĐẶT PHÒNG NGAY'}
                     </button>
                  </form>
 

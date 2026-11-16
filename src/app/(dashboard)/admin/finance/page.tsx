@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { FinanceService } from "@/services/finance.service";
 import { UploadService } from "@/services/upload.service";
-import { Payout, ProcessPayoutRequest } from "@/types/api";
+import { AdminFinanceSummary, Payout, ProcessPayoutRequest } from "@/types/api";
+import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } from "@/lib/booking-status";
 import { format } from "date-fns";
 import { getImageUrl } from "@/lib/image-utils";
 
 export default function AdminFinanceOverview() {
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<AdminFinanceSummary | null>(null);
   
   // Payout Processing State
   const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
@@ -45,6 +46,26 @@ export default function AdminFinanceOverview() {
     } catch (err) {
       console.error("Failed to fetch admin summary:", err);
     }
+  };
+
+  const exportTransactionsCsv = () => {
+    if (!summary) return;
+    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [
+      ["Mã đơn", "Ngày", "Phòng", "Khách hàng", "Số tiền", "Trạng thái"],
+      ...summary.systemTransactions.map(t => [
+        t.id, format(new Date(t.date), "yyyy-MM-dd"), t.roomName, t.customerName, t.amount,
+        BOOKING_STATUS_LABEL[normalizeBookingStatus(t.status)],
+      ]),
+    ];
+    // BOM để Excel đọc đúng tiếng Việt
+    const csv = "\uFEFF" + rows.map(r => r.map(escape).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `giao-dich-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   useEffect(() => {
@@ -231,51 +252,54 @@ export default function AdminFinanceOverview() {
         </div>
       </section>
 
-      {/* Transaction Ledger Section (Existing) */}
+      {/* Lịch sử giao dịch (20 đơn gần nhất) */}
       <section className="bg-surface rounded-xl shadow-sm border border-outline-variant/50 overflow-hidden">
         <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-          <h3 className="text-lg font-bold text-on-surface tracking-tight">Transaction Ledger</h3>
-          <div className="flex gap-2">
-            <button className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 transition-colors">
-              <span className="material-symbols-outlined text-sm">filter_list</span> Filter
-            </button>
-            <button className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 transition-colors">
-              <span className="material-symbols-outlined text-sm">download</span> Export CSV
-            </button>
-          </div>
+          <h3 className="text-lg font-bold text-on-surface tracking-tight">Lịch sử giao dịch</h3>
+          <button
+            onClick={exportTransactionsCsv}
+            disabled={!summary?.systemTransactions.length}
+            className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 transition-colors disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-sm">download</span> Xuất CSV
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 text-on-surface-variant text-[10px] uppercase tracking-widest font-extrabold">
-                <th className="px-6 py-4">Transaction ID</th>
-                <th className="px-6 py-4">Date</th>
-                <th className="px-6 py-4">Business / Host</th>
-                <th className="px-6 py-4">Amount</th>
-                <th className="px-6 py-4">Platform Fee (3%)</th>
-                <th className="px-6 py-4">Commission (12%)</th>
-                <th className="px-6 py-4">Net Payout</th>
-                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4">Mã đơn</th>
+                <th className="px-6 py-4">Ngày</th>
+                <th className="px-6 py-4">Phòng</th>
+                <th className="px-6 py-4">Khách hàng</th>
+                <th className="px-6 py-4 text-right">Số tiền</th>
+                <th className="px-6 py-4">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-               <tr className="hover:bg-slate-50/50 transition-colors">
-                <td className="px-6 py-4 font-mono text-xs text-slate-500">TXN-92834-BR</td>
-                <td className="px-6 py-4 text-slate-600">Oct 24, 2023</td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded bg-slate-100 flex items-center justify-center text-xs font-bold text-primary">RH</div>
-                    <span className="font-bold text-on-surface">Riverfront Heights</span>
-                  </div>
-                </td>
-                <td className="px-6 py-4 font-bold">4,200.00 VND</td>
-                <td className="px-6 py-4 text-slate-500">126.00 VND</td>
-                <td className="px-6 py-4 text-slate-500">504.00 VND</td>
-                <td className="px-6 py-4 font-extrabold text-primary">3,570.00 VND</td>
-                <td className="px-6 py-4 text-xs">
-                  <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold uppercase">Completed</span>
-                </td>
-              </tr>
+              {!summary ? (
+                <tr><td colSpan={6} className="px-6 py-10 text-center text-slate-500">Đang tải...</td></tr>
+              ) : summary.systemTransactions.length === 0 ? (
+                <tr><td colSpan={6} className="px-6 py-10 text-center text-slate-500">Chưa có giao dịch.</td></tr>
+              ) : (
+                summary.systemTransactions.map(t => {
+                  const status = normalizeBookingStatus(t.status);
+                  return (
+                    <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-4 font-mono text-xs text-slate-500">#{t.id}</td>
+                      <td className="px-6 py-4 text-slate-600">{format(new Date(t.date), "dd/MM/yyyy")}</td>
+                      <td className="px-6 py-4 font-bold text-on-surface">{t.roomName}</td>
+                      <td className="px-6 py-4 text-slate-600">{t.customerName}</td>
+                      <td className="px-6 py-4 text-right font-bold">{t.amount.toLocaleString("vi-VN")} VND</td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2 py-1 rounded border text-[10px] font-bold uppercase ${BOOKING_STATUS_CLASS[status]}`}>
+                          {BOOKING_STATUS_LABEL[status]}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

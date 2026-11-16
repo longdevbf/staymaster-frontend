@@ -60,16 +60,31 @@ export interface Room {
   propertyName?: string;
   propertyDescription?: string;
   rating?: number;
+  amenities?: Amenity[];
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+/** Tiện ích phòng (bảng tien_ich). `icon` là khoá ngắn như "wifi", "ac"; xem lib/amenities.ts */
+export interface Amenity {
+  id: number;
+  name: string;
+  group?: string;
+  icon?: string;
 }
 
 export interface CreateRoomRequest {
   name: string;
   roomCode: string;
+  roomType?: string;
   description?: string;
   basePrice: number;
   capacity: number;
+  bedCount?: number;
+  area?: number;
   propertyId: number;
   imageUrls?: string[];
+  amenityIds?: number[];
 }
 
 export interface UserProfile {
@@ -225,5 +240,33 @@ export interface RoomRecommendationDto {
   roomName: string;
   averageRating: number;
   bookingCount: number;
+  distanceKm?: number | null;
   score: number;
+  /** Lý do ngắn, ví dụ "Cách bạn 3 km" */
+  reason: string;
+}
+
+export interface MonthlyRevenue {
+  /** "yyyy-MM" */
+  month: string;
+  revenue: number;
+  bookings: number;
+}
+
+export interface PropertyRevenue {
+  propertyId: number;
+  propertyName: string;
+  city?: string;
+  revenue: number;
+  bookings: number;
+}
+
+export interface RevenueReport {
+  totalRevenue: number;
+  totalBookings: number;
+  completedBookings: number;
+  cancelledBookings: number;
+  averageBookingValue: number;
+  monthly: MonthlyRevenue[];
+  topProperties: PropertyRevenue[];
 }

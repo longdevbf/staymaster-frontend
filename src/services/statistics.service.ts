@@ -4,7 +4,8 @@ import {
   OccupancyRateResponse, 
   TopBookedRoomDto, 
   RoomRecommendationDto,
-  PartnerStats
+  PartnerStats,
+  RevenueReport
 } from '@/types/api';
 
 export const StatisticsService = {
@@ -47,8 +48,18 @@ export const StatisticsService = {
   /**
    * Get suggested rooms based on rating and booking count algorithm
    */
-  async getRoomRecommendations() {
-    return fetchClient<RoomRecommendationDto[]>('/statistics/recommendations', {
+  async getRoomRecommendations(location?: { lat: number; lng: number }) {
+    const query = location ? `?lat=${location.lat}&lng=${location.lng}` : '';
+    return fetchClient<RoomRecommendationDto[]>(`/statistics/recommendations${query}`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * Monthly revenue and top properties (Admin)
+   */
+  async getRevenueReport(months = 12) {
+    return fetchClient<RevenueReport>(`/statistics/revenue/report?months=${months}`, {
       method: 'GET',
     });
   },

@@ -15,6 +15,36 @@ export class ApiError extends Error {
   }
 }
 
+function authHeaders(): Headers {
+  const headers = new Headers();
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem("access_token") || process.env.NEXT_PUBLIC_DEV_TOKEN;
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
+  return headers;
+}
+
+/**
+ * Tải file (PDF, ảnh...) có kèm token rồi cho trình duyệt lưu về máy.
+ */
+export async function downloadFile(endpoint: string, fallbackName: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, { headers: authHeaders() });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(response.status, data?.message || response.statusText || 'Không tải được file', data);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = decodeURIComponent(name);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 /**
  * Base API Client for making HTTP requests to the backend.
  * Handles automatic JSON parsing, error throwing, and Auth token injectons.

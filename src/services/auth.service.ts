@@ -71,6 +71,26 @@ export const AuthService = {
   },
 
   /**
+   * Gửi email chứa link đặt lại mật khẩu (luôn thành công để không lộ email đã đăng ký)
+   */
+  async forgotPassword(email: string) {
+    return fetchClient<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  /**
+   * Đặt mật khẩu mới bằng mã trong link email
+   */
+  async resetPassword(token: string, newPassword: string, confirmPassword: string) {
+    return fetchClient<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword, confirmPassword }),
+    });
+  },
+
+  /**
    * Convenience method to log out users 
    */
   logout() {

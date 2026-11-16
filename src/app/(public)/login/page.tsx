@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AuthService } from "@/services/auth.service";
+import { ApiError } from "@/lib/api-client";
 
 export default function LoginRegistration() {
   const [viewMode, setViewMode] = useState<'login' | 'register_c' | 'register_b'>('login');
   
-  // Shared Form State
+  // Shared Form State — khi đăng nhập, ô này nhận email hoặc số điện thoại
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   
@@ -46,8 +48,8 @@ export default function LoginRegistration() {
         setViewMode('login');
         alert("Đăng ký doanh nghiệp thành công! Vui lòng đăng nhập.");
       }
-    } catch (error: any) {
-      setErrorMsg(error.message || "Đã xảy ra lỗi");
+    } catch (error) {
+      setErrorMsg(error instanceof ApiError ? error.message : "Đã xảy ra lỗi");
     } finally {
       setLoading(false);
     }
@@ -134,14 +136,17 @@ export default function LoginRegistration() {
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Địa chỉ Email</label>
+              <label className="text-sm font-medium text-slate-700">
+                {viewMode === 'login' ? 'Email hoặc số điện thoại' : 'Địa chỉ Email'}
+              </label>
               <input 
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                placeholder="name@example.com" 
-                type="email" 
+                placeholder={viewMode === 'login' ? 'name@example.com hoặc 0912 345 678' : 'name@example.com'}
+                type={viewMode === 'login' ? 'text' : 'email'}
+                autoComplete={viewMode === 'login' ? 'username' : 'email'}
               />
             </div>
 
@@ -149,6 +154,7 @@ export default function LoginRegistration() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-700">Số điện thoại</label>
                 <input 
+                  required
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
@@ -159,7 +165,14 @@ export default function LoginRegistration() {
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Mật khẩu</label>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-slate-700">Mật khẩu</label>
+                {viewMode === 'login' && (
+                  <Link href="/forgot-password" className="text-xs font-bold text-primary hover:underline">
+                    Quên mật khẩu?
+                  </Link>
+                )}
+              </div>
               <input 
                 required
                 value={password}
@@ -167,6 +180,8 @@ export default function LoginRegistration() {
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
                 placeholder="••••••••" 
                 type="password" 
+                minLength={viewMode === 'login' ? undefined : 6}
+                autoComplete={viewMode === 'login' ? 'current-password' : 'new-password'}
               />
             </div>
 

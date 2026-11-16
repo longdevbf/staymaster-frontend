@@ -7,6 +7,7 @@ import { StatisticsService } from "@/services/statistics.service";
 import { Room, RoomRecommendationDto } from "@/types/api";
 import { format } from "date-fns";
 import { getImageUrl } from "@/lib/image-utils";
+import { normalizeText } from "@/lib/text";
 
 const MAX_RECOMMENDATIONS = 8;
 
@@ -16,6 +17,8 @@ export default function CustomerDiscovery() {
   // Phòng đã kín cho khoảng ngày `key` ("checkIn|checkOut"); chỉ dùng khi key khớp ngày đang chọn
   const [unavailable, setUnavailable] = useState<{ key: string; ids: Set<number> } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [locating, setLocating] = useState(false);
+  const [nearMe, setNearMe] = useState(false);
 
   // Filter states
   const [searchQuery, setSearchQuery] = useState("");
@@ -46,6 +49,25 @@ export default function CustomerDiscovery() {
     loadData();
   }, []);
 
+  // Gợi ý theo vị trí hiện tại: chỉ hỏi quyền khi người dùng bấm nút
+  const recommendNearMe = () => {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        StatisticsService.getRoomRecommendations({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+          .then(data => {
+            setRecommendations(data);
+            setNearMe(true);
+          })
+          .catch(err => console.error("Failed to load recommendations", err))
+          .finally(() => setLocating(false));
+      },
+      () => setLocating(false),
+      { timeout: 10000, maximumAge: 600000 },
+    );
+  };
+
   const datesValid = !!checkIn && !!checkOut && new Date(checkIn) < new Date(checkOut);
   const dateKey = datesValid ? `${checkIn}|${checkOut}` : "";
 
@@ -69,18 +91,17 @@ export default function CustomerDiscovery() {
   );
 
   const processedRooms = useMemo(() => {
-    const query = searchQuery.toLowerCase();
+    const query = normalizeText(searchQuery);
+    const city = normalizeText(selectedCity);
     return rooms.map(room => {
-      const matchesSearch =
-        room.name.toLowerCase().includes(query) ||
-        (room.propertyLocation || "").toLowerCase().includes(query) ||
-        (room.fullAddress || "").toLowerCase().includes(query);
+      const haystack = [room.name, room.propertyName, room.propertyLocation, room.fullAddress].map(normalizeText);
+      const matchesSearch = !query || haystack.some(text => text.includes(query));
 
       const matchesType = selectedType === "All" || room.roomType === selectedType;
       const matchesPrice = room.basePrice >= priceRange[0] && room.basePrice <= priceRange[1];
       const matchesCity = selectedCity === "All" ||
-        room.propertyLocation?.includes(selectedCity) ||
-        room.fullAddress?.includes(selectedCity);
+        normalizeText(room.propertyLocation).includes(city) ||
+        normalizeText(room.fullAddress).includes(city);
 
       return {
         ...room,
@@ -96,8 +117,8 @@ export default function CustomerDiscovery() {
   const recommendedRooms = useMemo(() => {
     const byId = new Map(rooms.map(r => [r.id, r]));
     return recommendations
-      .map(rec => byId.get(rec.roomId))
-      .filter((r): r is Room => !!r)
+      .map(rec => ({ room: byId.get(rec.roomId), rec }))
+      .filter((x): x is { room: Room; rec: RoomRecommendationDto } => !!x.room)
       .slice(0, MAX_RECOMMENDATIONS);
   }, [rooms, recommendations]);
 
@@ -261,12 +282,24 @@ export default function CustomerDiscovery() {
         {/* Phòng đề xuất (SRS 2b) */}
         {!loading && recommendedRooms.length > 0 && (
           <section className="mb-12">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="material-symbols-outlined text-primary">auto_awesome</span>
-              <h3 className="text-lg font-black text-slate-900">Gợi ý cho bạn</h3>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary">auto_awesome</span>
+                <h3 className="text-lg font-black text-slate-900">{nearMe ? "Gợi ý gần bạn" : "Gợi ý cho bạn"}</h3>
+              </div>
+              {!nearMe && (
+                <button
+                  onClick={recommendNearMe}
+                  disabled={locating}
+                  className="flex items-center gap-1 text-xs font-black text-primary hover:underline disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-base">my_location</span>
+                  {locating ? "Đang lấy vị trí..." : "Gợi ý gần tôi"}
+                </button>
+              )}
             </div>
             <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
-              {recommendedRooms.map(room => {
+              {recommendedRooms.map(({ room, rec }) => {
                 const img = getImageUrl(room.mainImageUrl);
                 return (
                   <Link
@@ -286,6 +319,7 @@ export default function CustomerDiscovery() {
                     <div className="p-4">
                       <p className="font-black text-slate-900 text-sm line-clamp-1">{room.name}</p>
                       <p className="text-xs text-slate-400 font-bold line-clamp-1">{room.propertyLocation || "Vị trí không xác định"}</p>
+                      {rec.reason && <p className="text-[11px] text-emerald-600 font-bold line-clamp-1 mt-1">{rec.reason}</p>}
                       <div className="flex items-center justify-between mt-2">
                         <span className="text-sm font-black text-primary">{(room.basePrice || 0).toLocaleString("vi-VN")}đ</span>
                         <span className="flex items-center gap-0.5 text-xs font-black text-slate-700">

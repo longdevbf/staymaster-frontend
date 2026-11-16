@@ -5,8 +5,9 @@ import { RoomService } from "@/services/room.service";
 import { PropertyService, Property } from "@/services/property.service";
 import { UploadService } from "@/services/upload.service";
 import { useAuth } from "@/hooks/useAuth";
-import { Room, UpdateRoomRequest } from "@/types/api";
+import { Amenity, Room, UpdateRoomRequest } from "@/types/api";
 import { getImageUrl } from "@/lib/image-utils";
+import { amenityDisplay } from "@/lib/amenities";
 
 
 export default function BusinessListings() {
@@ -44,6 +45,15 @@ export default function BusinessListings() {
     area: 25  
   });
   const [files, setFiles] = useState<FileList | null>(null);
+  const [amenities, setAmenities] = useState<Amenity[]>([]);
+  const [amenityIds, setAmenityIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    RoomService.getAmenities().then(setAmenities).catch(() => setAmenities([]));
+  }, []);
+
+  const toggleAmenity = (id: number) =>
+    setAmenityIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
   const loadRooms = async () => {
     if (!user) return;
@@ -118,6 +128,7 @@ export default function BusinessListings() {
       bedCount: 1, 
       area: 25  
     });
+    setAmenityIds([]);
     setFiles(null);
     setShowModal(true);
   };
@@ -136,6 +147,7 @@ export default function BusinessListings() {
       bedCount: room.bedCount || 1,
       area: room.area || 25
     });
+    setAmenityIds((room.amenities ?? []).map(a => a.id));
     setFiles(null);
     setShowModal(true);
   };
@@ -166,6 +178,7 @@ export default function BusinessListings() {
       if (isEditing && currentRoomId) {
         const payload: UpdateRoomRequest = {
           ...roomForm,
+          amenityIds,
           imageUrls: uploadedUrls.length > 0 ? uploadedUrls : undefined
         };
         await RoomService.updateRoom(currentRoomId, payload);
@@ -173,6 +186,7 @@ export default function BusinessListings() {
       } else {
         const payload = {
           ...roomForm,
+          amenityIds,
           imageUrls: uploadedUrls
         };
         await RoomService.createRoom(payload);
@@ -459,6 +473,32 @@ export default function BusinessListings() {
                   <input required type="number" className="w-full px-4 py-3 bg-slate-50  border-none rounded-2xl font-bold focus:ring-2 ring-primary text-sm transition-all" value={roomForm.capacity} onChange={e => setRoomForm({...roomForm, capacity: Number(e.target.value)})} />
                 </div>
               </div>
+
+              {amenities.length > 0 && (
+                <div className="space-y-3 pb-4">
+                  <label className="text-xs font-black uppercase tracking-widest text-slate-400 block">Tiện nghi</label>
+                  <div className="flex flex-wrap gap-2">
+                    {amenities.map(a => {
+                      const { icon, label } = amenityDisplay(a);
+                      const on = amenityIds.includes(a.id);
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => toggleAmenity(a.id)}
+                          aria-pressed={on}
+                          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                            on ? "bg-primary/10 border-primary text-primary" : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-base">{icon}</span>
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="flex gap-4 pt-4 border-t border-slate-100 ">
                 <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-4 font-black text-[12px] uppercase tracking-widest text-slate-400 hover:text-slate-600 transition-colors">Hủy bỏ</button>

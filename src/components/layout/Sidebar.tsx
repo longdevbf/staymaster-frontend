@@ -52,6 +52,10 @@ export function Sidebar() {
               <span className="material-symbols-outlined">account_balance_wallet</span>
               <span>Finance Management</span>
             </Link>
+            <Link className={getLinkClass('/admin/revenue')} href="/admin/revenue">
+              <span className="material-symbols-outlined">bar_chart</span>
+              <span>Revenue Report</span>
+            </Link>
           </>
         ) : (
           <>
@@ -67,27 +71,27 @@ export function Sidebar() {
               <span className="material-symbols-outlined">list_alt</span>
               <span>Listings</span>
             </Link>
-            <Link className={getLinkClass('/business/guesthouse')} href="/business/guesthouse/1">
-              <span className="material-symbols-outlined">house</span>
-              <span>My Guesthouse</span>
-            </Link>
             <Link className={getLinkClass('/business/payments')} href="/business/payments">
               <span className="material-symbols-outlined">payments</span>
               <span>Payments</span>
             </Link>
           </>
         )}
-        <div className="pt-4 pb-2 px-4">
-          <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Support</p>
-        </div>
-        <Link className={getLinkClass('/business/settings')} href="/business/settings">
-          <span className="material-symbols-outlined">settings</span>
-          <span>Settings</span>
-        </Link>
-        <Link className={getLinkClass('/business/help')} href="/business/help">
-          <span className="material-symbols-outlined">help</span>
-          <span>Help Center</span>
-        </Link>
+        {user?.role?.toLowerCase() !== 'admin' && (
+          <>
+            <div className="pt-4 pb-2 px-4">
+              <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Support</p>
+            </div>
+            <Link className={getLinkClass('/business/settings')} href="/business/settings">
+              <span className="material-symbols-outlined">settings</span>
+              <span>Settings</span>
+            </Link>
+            <Link className={getLinkClass('/business/help')} href="/business/help">
+              <span className="material-symbols-outlined">help</span>
+              <span>Help Center</span>
+            </Link>
+          </>
+        )}
       </nav>
       <div className="p-4 border-t border-slate-200">
         <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
