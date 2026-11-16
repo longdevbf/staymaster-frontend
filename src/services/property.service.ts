@@ -1,4 +1,5 @@
 import { fetchClient } from "@/lib/api-client";
+import type { Room } from "@/types/api";
 
 export interface Property {
   id: number;
@@ -12,6 +13,10 @@ export interface Property {
   description?: string;
   imageUrl?: string;
   status: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  averageRating?: number | null;
+  rooms?: Room[];
 }
 
 export const PropertyService = {

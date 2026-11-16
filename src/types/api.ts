@@ -107,12 +107,24 @@ export interface Booking {
   checkIn: string;
   checkOut: string;
   nights: number;
+  guestCount?: number;
   pricePerNight: number;
+  cleaningFee?: number;
+  serviceFee?: number;
+  tax?: number;
   totalPrice: number;
   deposit?: number;
-  status: string;
+  status: BookingStatus;
   roomImage?: string;
+  userAvatar?: string;
   createdAt?: string;
+}
+
+/** Trạng thái đơn do backend trả về (đã chuẩn hoá về chữ thường). */
+export type BookingStatus = 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled';
+
+export interface RoomAvailabilityResponse {
+  unavailableRoomIds: number[];
 }
 
 export interface CreateBookingRequest {
@@ -150,7 +162,10 @@ export interface FinanceTransactionDto {
 }
 
 export interface BusinessFinanceSummary {
+  /** Doanh thu từ đơn đã hoàn tất */
   totalEarnings: number;
+  /** Đơn đã xác nhận / đang lưu trú, sẽ cộng khi hoàn tất */
+  upcomingEarnings?: number;
   pendingPayouts: number;
   availableBalance: number;
   recentTransactions: FinanceTransactionDto[];
@@ -194,6 +209,15 @@ export interface ProcessPayoutRequest {
   adminNote?: string;
   transactionId?: string;
   proofImageUrl?: string;
+}
+
+export interface PartnerStats {
+  totalRevenue: number;
+  occupancyRate: number;
+  activeBookingsCount: number;
+  totalRooms: number;
+  averageRating?: number | null;
+  totalReviews?: number;
 }
 
 export interface RoomRecommendationDto {

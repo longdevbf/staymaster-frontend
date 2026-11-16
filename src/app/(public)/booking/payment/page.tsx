@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useEffect, useState, Suspense } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Room, CreateBookingRequest } from '@/types/api';
 import { RoomService } from '@/services/room.service';
 import { BookingService } from '@/services/booking.service';
 import { useAuth } from '@/hooks/useAuth';
 import { getImageUrl } from '@/lib/image-utils';
-import { API_BASE_URL } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-client';
+import { normalizeBookingStatus } from '@/lib/booking-status';
 
 
 function PaymentContent() {
@@ -20,6 +22,8 @@ function PaymentContent() {
   const [submitting, setSubmitting] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'momo' | 'bank_transfer'>('bank_transfer');
   const [createdBookingId, setCreatedBookingId] = useState<number | null>(null);
+  // Số tiền cần chuyển do backend tính khi tạo đơn
+  const [amountDue, setAmountDue] = useState<number | null>(null);
   const [isPaid, setIsPaid] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
   
@@ -36,29 +40,21 @@ function PaymentContent() {
     fetchRoom();
   }, [roomId]);
 
-  // Polling for payment status
+  // Hỏi trạng thái thanh toán mỗi 3 giây cho tới khi SePay xác nhận
   useEffect(() => {
-    let interval: any;
-    if (createdBookingId && !isPaid && paymentMethod === 'bank_transfer') {
-      interval = setInterval(async () => {
-        try {
-          // 1. Trigger Sync with SePay (Proactive Check)
-          await fetch(`${API_BASE_URL}/bookings/${createdBookingId}/sync`);
-
-          // 2. Check Local Status
-          const res = await fetch(`${API_BASE_URL}/bookings/${createdBookingId}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.status === 'confirmed') {
-              setIsPaid(true);
-              clearInterval(interval);
-            }
-          }
-        } catch (err) {
-          console.error("Polling error:", err);
+    if (!createdBookingId || isPaid || paymentMethod !== 'bank_transfer') return;
+    const interval = setInterval(async () => {
+      try {
+        // Backend hỏi SePay rồi trả về trạng thái mới nhất của đơn
+        const booking = await BookingService.syncPayment(createdBookingId);
+        if (normalizeBookingStatus(booking.status) === 'confirmed') {
+          setIsPaid(true);
+          clearInterval(interval);
         }
-      }, 3000);
-    }
+      } catch (err) {
+        console.error("Polling error:", err);
+      }
+    }, 3000);
     return () => clearInterval(interval);
   }, [createdBookingId, isPaid, paymentMethod]);
 
@@ -99,19 +95,21 @@ function PaymentContent() {
         roomId: parseInt(roomId!),
         checkIn: checkIn!,
         checkOut: checkOut!,
-        guestCount: parseInt(guests)
+        guestCount: parseInt(guests),
+        isDeposit: false,
       };
       const res = await BookingService.createBooking(req);
-      
+
       if (paymentMethod === 'bank_transfer') {
         setCreatedBookingId(res.id);
-        // Do not redirect, wait for polling
+        setAmountDue(res.deposit ?? res.totalPrice);
+        // Không chuyển trang, chờ xác nhận thanh toán
       } else {
-        alert("Booking successful! Moving to your trips...");
-        router.push('/profile');
+        toast.success("Đặt phòng thành công!");
+        router.push('/my-bookings');
       }
-    } catch (err: any) {
-      alert(err.message || "Failed to finalize booking.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Không đặt được phòng, vui lòng thử lại.");
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +127,7 @@ function PaymentContent() {
   const bankId = "Sacombank";
   const accountNo = "0385485516";
   const description = `BK${createdBookingId}`;
-  const qrUrl = `https://qr.sepay.vn/img?acc=${accountNo}&bank=${bankId}&amount=${total}&des=${description}`;
+  const qrUrl = `https://qr.sepay.vn/img?acc=${accountNo}&bank=${bankId}&amount=${amountDue ?? total}&des=${description}`;
 
   return (
     <main className="flex flex-1 justify-center py-8 px-4 md:px-10">
@@ -306,7 +304,7 @@ function PaymentContent() {
                            </div>
                            <div className="flex justify-between items-center">
                               <span className="text-[10px] text-slate-400 font-bold uppercase">Amount</span>
-                              <span className="text-sm font-black text-primary">{total.toLocaleString("vi-VN")} VND</span>
+                              <span className="text-sm font-black text-primary">{(amountDue ?? total).toLocaleString("vi-VN")} VND</span>
                            </div>
                            <div className="flex justify-between items-center pt-2 border-t border-slate-200 ">
                               <span className="text-[10px] text-slate-400 font-bold uppercase">Content</span>

@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useEffect, useState, useMemo } from "react";
 import { RoomService } from "@/services/room.service";
-import { BookingService } from "@/services/booking.service";
-import { Room, Booking } from "@/types/api";
-import { format, parseISO, areIntervalsOverlapping } from "date-fns";
+import { StatisticsService } from "@/services/statistics.service";
+import { Room, RoomRecommendationDto } from "@/types/api";
+import { format } from "date-fns";
 import { getImageUrl } from "@/lib/image-utils";
 
+const MAX_RECOMMENDATIONS = 8;
 
 export default function CustomerDiscovery() {
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [recommendations, setRecommendations] = useState<RoomRecommendationDto[]>([]);
+  // Phòng đã kín cho khoảng ngày `key` ("checkIn|checkOut"); chỉ dùng khi key khớp ngày đang chọn
+  const [unavailable, setUnavailable] = useState<{ key: string; ids: Set<number> } | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Filter states
@@ -25,24 +28,17 @@ export default function CustomerDiscovery() {
 
   const cities = ["All", "Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Nha Trang", "Đà Lạt", "Sa Pa", "Vũng Tàu", "Hội An"];
 
-
-
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [roomData, bookingData] = await Promise.all([
+        const [roomData, recommendationData] = await Promise.all([
           RoomService.getAllRooms(),
-          BookingService.getAllBookings().catch(() => []) 
+          StatisticsService.getRoomRecommendations().catch(() => [] as RoomRecommendationDto[]),
         ]);
-        
-        const validRooms = roomData.filter(r => 
-          r.status?.toLowerCase() !== 'deleted' && 
-          (r.isApproved === true || r.isApproved === null)
-        );
-        setRooms(validRooms);
-        setBookings(bookingData);
+        setRooms(roomData);
+        setRecommendations(recommendationData);
       } catch (err) {
-        console.error("Failed to load generic data", err);
+        console.error("Failed to load rooms", err);
       } finally {
         setLoading(false);
       }
@@ -50,53 +46,60 @@ export default function CustomerDiscovery() {
     loadData();
   }, []);
 
+  const datesValid = !!checkIn && !!checkOut && new Date(checkIn) < new Date(checkOut);
+  const dateKey = datesValid ? `${checkIn}|${checkOut}` : "";
+
+  useEffect(() => {
+    if (!dateKey) return;
+    let cancelled = false;
+    const [from, to] = dateKey.split("|");
+    RoomService.getAvailability(from, to)
+      .then(res => {
+        if (!cancelled) setUnavailable({ key: dateKey, ids: new Set(res.unavailableRoomIds) });
+      })
+      .catch(err => console.error("Failed to check availability", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [dateKey]);
+
+  const unavailableIds = useMemo(
+    () => (dateKey && unavailable?.key === dateKey ? unavailable.ids : new Set<number>()),
+    [dateKey, unavailable],
+  );
+
   const processedRooms = useMemo(() => {
+    const query = searchQuery.toLowerCase();
     return rooms.map(room => {
-      const matchesSearch = 
-        room.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-        (room.propertyLocation || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (room.fullAddress || "").toLowerCase().includes(searchQuery.toLowerCase());
-      
+      const matchesSearch =
+        room.name.toLowerCase().includes(query) ||
+        (room.propertyLocation || "").toLowerCase().includes(query) ||
+        (room.fullAddress || "").toLowerCase().includes(query);
+
       const matchesType = selectedType === "All" || room.roomType === selectedType;
       const matchesPrice = room.basePrice >= priceRange[0] && room.basePrice <= priceRange[1];
-      const matchesCity = selectedCity === "All" || 
-        room.propertyLocation?.includes(selectedCity) || 
-        room.fullAddress?.includes(selectedCity) || 
-        (room as any).city === selectedCity;
+      const matchesCity = selectedCity === "All" ||
+        room.propertyLocation?.includes(selectedCity) ||
+        room.fullAddress?.includes(selectedCity);
 
-      let isAvailable = true;
-      let hasConflict = false;
-      if (checkIn && checkOut) {
-        const checkInDate = new Date(checkIn);
-        const checkOutDate = new Date(checkOut);
-        
-        if (checkInDate < checkOutDate) {
-          hasConflict = bookings.some(b => {
-             if (b.roomId !== room.id) return false;
-             if (b.status?.toLowerCase() === 'cancelled') return false;
-             
-             const bIn = parseISO(b.checkIn);
-             const bOut = parseISO(b.checkOut);
-             
-             return areIntervalsOverlapping(
-                { start: checkInDate, end: checkOutDate },
-                { start: bIn, end: bOut },
-                { inclusive: false }
-             );
-          });
-          isAvailable = !hasConflict;
-        }
-      }
-
-      return { 
-        ...room, 
-        isAvailable, 
-        isVisible: matchesSearch && matchesType && matchesPrice && matchesCity 
+      return {
+        ...room,
+        isAvailable: !unavailableIds.has(room.id),
+        isVisible: matchesSearch && matchesType && matchesPrice && matchesCity
       };
     }).filter(r => r.isVisible);
-  }, [rooms, searchQuery, selectedType, priceRange, checkIn, checkOut, bookings, selectedCity]);
+  }, [rooms, searchQuery, selectedType, priceRange, selectedCity, unavailableIds]);
 
   const availableCount = processedRooms.filter(r => r.isAvailable).length;
+
+  // Phòng đề xuất: theo thứ tự điểm của backend, chỉ lấy phòng đang hiển thị công khai
+  const recommendedRooms = useMemo(() => {
+    const byId = new Map(rooms.map(r => [r.id, r]));
+    return recommendations
+      .map(rec => byId.get(rec.roomId))
+      .filter((r): r is Room => !!r)
+      .slice(0, MAX_RECOMMENDATIONS);
+  }, [rooms, recommendations]);
 
   const roomTypes = useMemo(() => {
     const types = Array.from(new Set(rooms.map(r => r.roomType).filter((t): t is string => !!t)));
@@ -240,7 +243,7 @@ export default function CustomerDiscovery() {
               </p>
            </div>
            
-           {(checkIn && checkOut) && (
+           {datesValid && (
               <div className="flex items-center gap-4 bg-white px-6 py-4 rounded-[1.5rem] border border-slate-200 shadow-sm">
                  <div className="flex flex-col">
                     <span className="text-[9px] font-black uppercase text-slate-400 tracking-tighter">Ngày đã chọn</span>
@@ -254,6 +257,49 @@ export default function CustomerDiscovery() {
               </div>
            )}
         </div>
+
+        {/* Phòng đề xuất (SRS 2b) */}
+        {!loading && recommendedRooms.length > 0 && (
+          <section className="mb-12">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="material-symbols-outlined text-primary">auto_awesome</span>
+              <h3 className="text-lg font-black text-slate-900">Gợi ý cho bạn</h3>
+            </div>
+            <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
+              {recommendedRooms.map(room => {
+                const img = getImageUrl(room.mainImageUrl);
+                return (
+                  <Link
+                    key={room.id}
+                    href={`/rooms/${room.id}`}
+                    className="snap-start shrink-0 w-56 bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all overflow-hidden"
+                  >
+                    <div className="h-32 bg-slate-100">
+                      {img ? (
+                        <img src={img} alt={room.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <span className="material-symbols-outlined text-slate-300 text-4xl">hotel</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <p className="font-black text-slate-900 text-sm line-clamp-1">{room.name}</p>
+                      <p className="text-xs text-slate-400 font-bold line-clamp-1">{room.propertyLocation || "Vị trí không xác định"}</p>
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-sm font-black text-primary">{(room.basePrice || 0).toLocaleString("vi-VN")}đ</span>
+                        <span className="flex items-center gap-0.5 text-xs font-black text-slate-700">
+                          <span className="material-symbols-outlined text-sm text-amber-500">star</span>
+                          {room.rating ? room.rating.toFixed(1) : "Mới"}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Results Grid */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-12">
@@ -288,9 +334,7 @@ export default function CustomerDiscovery() {
             </div>
           ) : (
             processedRooms.map((room) => {
-              // Standardizing image URL handling across potential backend name variations
-              const rawUrl = room.mainImageUrl || (room as any).MainImageUrl;
-              const displayImageUrl = getImageUrl(rawUrl);
+              const displayImageUrl = getImageUrl(room.mainImageUrl);
 
               return (
               <Link key={room.id} href={`/rooms/${room.id}`} className={`group relative transition-all duration-500 ${!room.isAvailable ? 'opacity-80 scale-[0.98]' : ''}`}>

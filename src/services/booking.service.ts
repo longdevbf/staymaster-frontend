@@ -31,7 +31,25 @@ export const BookingService = {
   },
 
   /**
-   * Confirm a booking (Admin only)
+   * Get one booking (owner, partner of the room, or admin)
+   */
+  async getBooking(id: number) {
+    return fetchClient<Booking>(`/bookings/${id}`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * Ask the backend to check SePay for the transfer, then return the booking
+   */
+  async syncPayment(id: number) {
+    return fetchClient<Booking>(`/bookings/${id}/sync`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * Confirm a booking (partner who owns the room, or admin)
    */
   async confirmBooking(id: number) {
     return fetchClient<Booking>(`/bookings/${id}/confirm`, {

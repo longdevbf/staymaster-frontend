@@ -1,47 +1,46 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { BookingService } from "@/services/booking.service";
-import { Booking } from "@/types/api";
+import { Booking, BookingStatus } from "@/types/api";
 import Link from "next/link";
 import { getImageUrl } from "@/lib/image-utils";
+import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } from "@/lib/booking-status";
+import { ApiError } from "@/lib/api-client";
 
+type Filter = 'all' | BookingStatus;
+const FILTERS: Filter[] = ['all', 'pending', 'confirmed', 'checked_in', 'completed', 'cancelled'];
 
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'confirmed' | 'cancelled' | 'completed'>('all');
-
-
+  const [filter, setFilter] = useState<Filter>('all');
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
 
   useEffect(() => {
-    loadBookings();
+    BookingService.getMyBookings()
+      .then(setBookings)
+      .catch(error => {
+        console.error("Failed to load bookings:", error);
+        toast.error("Không tải được danh sách đơn đặt phòng");
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const loadBookings = async () => {
-    setLoading(true);
+  const filteredBookings = bookings.filter(b => filter === 'all' || normalizeBookingStatus(b.status) === filter);
+
+  const handleCancel = async (booking: Booking) => {
+    if (!confirm(`Hủy đơn #${booking.id} (${booking.roomName})?`)) return;
+    setCancellingId(booking.id);
     try {
-      const data = await BookingService.getMyBookings();
-      setBookings(data);
+      const updated = await BookingService.cancelBooking(booking.id);
+      setBookings(prev => prev.map(b => (b.id === booking.id ? { ...b, status: updated.status } : b)));
+      toast.success("Đã hủy đơn đặt phòng");
     } catch (error) {
-      console.error("Failed to load bookings:", error);
+      toast.error(error instanceof ApiError ? error.message : "Không hủy được đơn, vui lòng thử lại");
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredBookings = bookings.filter(b => {
-    if (filter === 'all') return true;
-    return b.status.toLowerCase() === filter;
-  });
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'confirmed': return 'bg-green-100 text-green-700 border-green-200';
-      case 'pending': return 'bg-amber-100 text-amber-700 border-amber-200';
-      case 'cancelled': return 'bg-red-100 text-red-700 border-red-200';
-      case 'completed': return 'bg-blue-100 text-blue-700 border-blue-200';
-      default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      setCancellingId(null);
     }
   };
 
@@ -54,7 +53,7 @@ export default function MyBookingsPage() {
         </div>
         
         <div className="flex p-1 bg-slate-100 rounded-2xl overflow-x-auto no-scrollbar">
-          {(['all', 'pending', 'confirmed', 'completed', 'cancelled'] as const).map((f) => (
+          {FILTERS.map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -62,7 +61,7 @@ export default function MyBookingsPage() {
                 filter === f ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              {f === 'all' ? 'Tất cả' : f === 'pending' ? 'Chờ duyệt' : f === 'confirmed' ? 'Đã xác nhận' : f === 'completed' ? 'Hoàn thành' : 'Đã hủy'}
+              {f === 'all' ? 'Tất cả' : BOOKING_STATUS_LABEL[f]}
             </button>
           ))}
         </div>
@@ -86,12 +85,14 @@ export default function MyBookingsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6">
-          {filteredBookings.map((booking) => (
+          {filteredBookings.map((booking) => {
+            const status = normalizeBookingStatus(booking.status);
+            return (
             <div key={booking.id} className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 group">
               <div className="flex flex-col md:flex-row">
                 <div className="w-full md:w-72 h-48 md:h-auto relative overflow-hidden">
                   <img 
-                    src={getImageUrl(booking.roomImage || (booking as any).RoomImage) || 'https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=800&q=80'} 
+                    src={getImageUrl(booking.roomImage) || 'https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=800&q=80'} 
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
                     alt={booking.roomName} 
                     onError={(e) => {
@@ -99,8 +100,8 @@ export default function MyBookingsPage() {
                     }}
                   />
                   <div className="absolute top-4 left-4">
-                     <span className={`px-4 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-widest shadow-lg backdrop-blur-md ${getStatusColor(booking.status)}`}>
-                        {booking.status === 'pending' ? 'Chờ duyệt' : booking.status === 'confirmed' ? 'Đã xác nhận' : booking.status === 'completed' ? 'Hoàn thành' : 'Đã hủy'}
+                     <span className={`px-4 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-widest shadow-lg backdrop-blur-md ${BOOKING_STATUS_CLASS[status]}`}>
+                        {BOOKING_STATUS_LABEL[status]}
                      </span>
                   </div>
                 </div>
@@ -145,17 +146,13 @@ export default function MyBookingsPage() {
                      </Link>
                      
                      <div className="flex gap-3">
-                        <button className="px-6 py-2.5 rounded-xl border-2 border-slate-100 text-slate-600 text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-colors">
-                           Chi tiết hóa đơn
-                        </button>
-                        {booking.status === 'confirmed' && (
-                           <button className="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black uppercase tracking-widest hover:bg-black transition-colors shadow-lg">
-                              Quản lý chuyến đi
-                           </button>
-                        )}
-                        {booking.status === 'pending' && (
-                           <button className="px-6 py-2.5 rounded-xl border-2 border-red-50 text-red-500 text-xs font-black uppercase tracking-widest hover:bg-red-50 transition-colors">
-                              Hủy đặt phòng
+                        {status === 'pending' && (
+                           <button
+                              onClick={() => handleCancel(booking)}
+                              disabled={cancellingId === booking.id}
+                              className="px-6 py-2.5 rounded-xl border-2 border-red-100 text-red-500 text-xs font-black uppercase tracking-widest hover:bg-red-50 transition-colors disabled:opacity-50"
+                           >
+                              {cancellingId === booking.id ? 'Đang hủy...' : 'Hủy đặt phòng'}
                            </button>
                         )}
                      </div>
@@ -163,7 +160,8 @@ export default function MyBookingsPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </main>

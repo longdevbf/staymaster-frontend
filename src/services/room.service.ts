@@ -1,5 +1,5 @@
 import { fetchClient } from '@/lib/api-client';
-import { Room, CreateRoomRequest, UpdateRoomRequest } from '@/types/api';
+import { Room, CreateRoomRequest, UpdateRoomRequest, RoomAvailabilityResponse } from '@/types/api';
 
 export const RoomService = {
   /**
@@ -70,6 +70,30 @@ export const RoomService = {
   async rejectRoom(id: number) {
     return fetchClient<{ message: string }>(`/rooms/${id}/reject`, {
       method: 'PUT',
+    });
+  },
+
+  /** Admin: ẩn phòng đang hoạt động khỏi trang tìm kiếm */
+  async hideRoom(id: number) {
+    return fetchClient<{ message: string }>(`/rooms/${id}/hide`, {
+      method: 'PUT',
+    });
+  },
+
+  /** Admin: hiển thị lại phòng đã ẩn */
+  async showRoom(id: number) {
+    return fetchClient<{ message: string }>(`/rooms/${id}/show`, {
+      method: 'PUT',
+    });
+  },
+
+  /**
+   * Id các phòng đã kín trong khoảng ngày (định dạng YYYY-MM-DD).
+   */
+  async getAvailability(checkIn: string, checkOut: string) {
+    const params = new URLSearchParams({ checkIn, checkOut });
+    return fetchClient<RoomAvailabilityResponse>(`/rooms/availability?${params}`, {
+      method: 'GET',
     });
   }
 };

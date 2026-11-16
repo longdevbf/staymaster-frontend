@@ -3,7 +3,8 @@ import {
   RevenueResponse, 
   OccupancyRateResponse, 
   TopBookedRoomDto, 
-  RoomRecommendationDto 
+  RoomRecommendationDto,
+  PartnerStats
 } from '@/types/api';
 
 export const StatisticsService = {
@@ -56,7 +57,7 @@ export const StatisticsService = {
    * Get dashboard stats for the authenticated partner
    */
   async getPartnerStats() {
-    return fetchClient<any>('/statistics/partner-stats', {
+    return fetchClient<PartnerStats>('/statistics/partner-stats', {
       method: 'GET',
     });
   }
