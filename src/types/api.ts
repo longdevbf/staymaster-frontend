@@ -509,6 +509,8 @@ export interface PublicSettings {
   paymentHoldMinutes: number;
   supportEmail: string;
   supportPhone: string;
+  /** Server có gửi email không (có SMTP). Không có thì mọi thông báo nằm trong chuông thông báo. */
+  emailEnabled?: boolean;
 }
 
 export interface AdminSettings {

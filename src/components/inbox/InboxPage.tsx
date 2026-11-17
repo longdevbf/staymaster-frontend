@@ -14,7 +14,7 @@ const REFRESH_MS = 15000;
 
 /**
  * Hòm thư (SRS 2e) — dùng chung cho Đối tác và Admin. Mỗi mục là một cuộc trò chuyện với khách:
- * trả lời bao nhiêu lần cũng được, khách thấy ngay trong khung chat và nhận email.
+ * trả lời bao nhiêu lần cũng được, khách thấy ngay trong khung chat và nhận thông báo.
  */
 export function InboxPage(props: { title: string; subtitle: string }) {
   return (
@@ -59,7 +59,7 @@ function InboxPageInner({ title, subtitle }: { title: string; subtitle: string }
     setSendingId(q.id);
     try {
       await InboxService.send(q.id, text);
-      toast.success("Đã gửi — khách thấy ngay trong khung chat và nhận email");
+      toast.success("Đã gửi — khách thấy ngay trong khung chat và nhận thông báo");
       setDrafts(d => ({ ...d, [q.id]: "" }));
       await load(filter);
     } catch (err) {
@@ -138,7 +138,7 @@ function InboxPageInner({ title, subtitle }: { title: string; subtitle: string }
                   onChange={e => setDrafts(d => ({ ...d, [q.id]: e.target.value }))}
                   maxLength={2000}
                   rows={2}
-                  placeholder="Nhắn cho khách — hiện ngay trong khung chat của khách và gửi email"
+                  placeholder="Nhắn cho khách — hiện ngay trong khung chat của khách"
                   className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 />
                 <button

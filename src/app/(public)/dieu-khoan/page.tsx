@@ -52,7 +52,7 @@ export default function TermsPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>Số tiền phải trả gồm tiền phòng, phí dịch vụ StayMaster 10% và thuế 5%, được hiện đủ trước khi bạn đặt.</li>
               <li>Thanh toán bằng chuyển khoản VietQR với nội dung “BK&lt;mã đơn&gt;”.</li>
-              <li>Khi nhận đúng số tiền, đơn tự chuyển sang “Đã xác nhận” và bạn nhận email xác nhận.</li>
+              <li>Khi nhận đúng số tiền, đơn tự chuyển sang “Đã xác nhận” và bạn nhận thông báo trên StayMaster.</li>
             </ul>
           </Section>
 

@@ -34,6 +34,7 @@ export default function AdminUsers() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [tempPass, setTempPass] = useState<{ name: string; phone?: string; password: string } | null>(null);
 
   const reload = () =>
     UserService.getAllUsers()
@@ -109,6 +110,26 @@ export default function AdminUsers() {
     });
     if (!ok) return;
     await run(u.id, () => UserService.unlockUser(u.id), "Đã mở khoá tài khoản");
+  };
+
+  const resetPassword = async (u: UserProfile) => {
+    const ok = await confirmDialog({
+      title: `Cấp lại mật khẩu cho ${u.fullName}?`,
+      message:
+        "Dùng khi người dùng quên mật khẩu và đã liên hệ hỗ trợ. Hệ thống tạo một mật khẩu tạm, mật khẩu cũ không dùng được nữa.\n\n" +
+        "Bạn báo mật khẩu tạm cho người dùng (gọi điện hoặc nhắn tin), họ đăng nhập rồi đổi mật khẩu mới trong Hồ sơ.",
+      confirmText: "Cấp mật khẩu tạm",
+    });
+    if (!ok) return;
+    setBusyId(u.id);
+    try {
+      const res = await UserService.resetPassword(u.id);
+      setTempPass({ name: u.fullName, phone: u.phone || undefined, password: res.temporaryPassword });
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Không cấp lại được mật khẩu");
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const remove = async (u: UserProfile) => {
@@ -234,6 +255,13 @@ export default function AdminUsers() {
                               <span className="material-symbols-outlined text-[16px]">lock</span>Khoá
                             </button>
                           )}
+                          {canLock && (
+                            <button type="button" onClick={() => resetPassword(u)} disabled={busy}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/5 disabled:opacity-50"
+                              title="Cấp lại mật khẩu" aria-label={`Cấp lại mật khẩu cho ${u.fullName}`}>
+                              <span className="material-symbols-outlined text-[20px]">key</span>
+                            </button>
+                          )}
                           {!isMe && (
                             <button type="button" onClick={() => remove(u)} disabled={busy}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
@@ -252,6 +280,33 @@ export default function AdminUsers() {
         </div>
         <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} unit="người dùng" />
       </div>
+
+      {tempPass && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Mật khẩu tạm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <p className="flex items-center gap-2 text-lg font-black text-slate-900">
+              <span className="material-symbols-outlined text-emerald-600">key</span>
+              Mật khẩu tạm cho {tempPass.name}
+            </p>
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <code className="flex-1 select-all font-mono text-xl font-black tracking-wider text-slate-900">{tempPass.password}</code>
+              <button type="button"
+                onClick={() => navigator.clipboard?.writeText(tempPass.password).then(() => toast.success("Đã chép mật khẩu tạm"), () => {})}
+                className="flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
+                <span className="material-symbols-outlined text-[16px]">content_copy</span>Chép
+              </button>
+            </div>
+            <p className="mt-3 text-sm text-slate-500">
+              Mật khẩu chỉ hiện một lần. Báo cho người dùng{tempPass.phone ? ` qua số ${tempPass.phone}` : ""}; họ đăng nhập
+              rồi đổi mật khẩu mới trong Hồ sơ (họ cũng nhận được thông báo nhắc đổi).
+            </p>
+            <button type="button" onClick={() => setTempPass(null)}
+              className="mt-5 w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:opacity-90">
+              Đã báo cho người dùng
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

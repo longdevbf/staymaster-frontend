@@ -374,7 +374,7 @@ export default function HomePage() {
             n={2}
             icon="qr_code_2"
             title="Chuyển khoản VietQR"
-            text="Quét mã bằng ứng dụng ngân hàng. Khi nhận đúng số tiền, đơn tự chuyển sang “Đã xác nhận” và bạn nhận email xác nhận."
+            text="Quét mã bằng ứng dụng ngân hàng. Khi nhận đúng số tiền, đơn tự chuyển sang “Đã xác nhận” và bạn nhận thông báo ngay."
           />
           <Step
             n={3}
@@ -393,7 +393,7 @@ export default function HomePage() {
           <div className="flex items-start gap-3">
             <span className="material-symbols-outlined mt-0.5 text-primary">chat</span>
             <p className="text-sm font-medium leading-relaxed text-slate-600">
-              <span className="font-black text-slate-900">Muốn hỏi chủ nhà?</span> Nhắn trực tiếp từ trang phòng. Khi chủ nhà trả lời, bạn xem trong khung chat và nhận email báo.
+              <span className="font-black text-slate-900">Muốn hỏi chủ nhà?</span> Nhắn trực tiếp từ trang phòng. Khi chủ nhà trả lời, bạn xem trong khung chat và nhận thông báo ở biểu tượng chuông.
             </p>
           </div>
           <Link href="/cau-hoi-thuong-gap" className="shrink-0 text-sm font-black text-primary hover:underline">

@@ -25,6 +25,11 @@ export class UserService {
     });
   }
 
+  /** Admin cấp mật khẩu tạm (khi người dùng quên mật khẩu và hệ thống không gửi email) */
+  static async resetPassword(id: number) {
+    return fetchClient<{ temporaryPassword: string; message: string }>(`/users/${id}/reset-password`, { method: "PUT" });
+  }
+
   static async unlockUser(id: number) {
     return fetchClient<{ message: string }>(`/users/${id}/unlock`, { method: "PUT" });
   }

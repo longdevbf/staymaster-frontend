@@ -78,7 +78,7 @@ export default function CancellationPolicyPage() {
 
           <Section icon="verified" title="Đơn đã thanh toán">
             <p>
-              Khi StayMaster nhận đúng số tiền với nội dung “BK&lt;mã đơn&gt;”, đơn tự chuyển sang “Đã xác nhận” và bạn nhận email xác nhận. Từ lúc này bạn không tự huỷ được trên trang nữa.
+              Khi StayMaster nhận đúng số tiền với nội dung “BK&lt;mã đơn&gt;”, đơn tự chuyển sang “Đã xác nhận” và bạn nhận thông báo trên StayMaster. Từ lúc này bạn không tự huỷ được trên trang nữa.
             </p>
             <p>Nếu muốn huỷ hoặc cần hoàn tiền:</p>
             <ol className="list-decimal space-y-1 pl-5">

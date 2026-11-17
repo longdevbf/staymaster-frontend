@@ -8,7 +8,7 @@ const WHO_TO_ASK: { icon: string; topic: string; answer: string }[] = [
   {
     icon: "bed",
     topic: "Hỏi về phòng: giờ nhận phòng, chỗ đỗ xe, đường đi, yêu cầu riêng",
-    answer: "Nhắn chủ nhà bằng ô “Hỏi chủ nhà” trên trang phòng. Khi chủ nhà trả lời, bạn xem trong khung chat và nhận email báo.",
+    answer: "Nhắn chủ nhà bằng ô “Hỏi chủ nhà” trên trang phòng. Khi chủ nhà trả lời, bạn xem trong khung chat và nhận thông báo ở biểu tượng chuông.",
   },
   {
     icon: "smart_toy",

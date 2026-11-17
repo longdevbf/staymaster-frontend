@@ -287,7 +287,7 @@ function PaymentContent() {
               <div>
                 <h4 className="font-bold text-slate-900 text-sm">Đơn được xác nhận tự động</h4>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Sau khi chuyển khoản đúng số tiền và nội dung, đơn tự chuyển sang &quot;Đã xác nhận&quot; và bạn nhận email xác nhận.
+                  Sau khi chuyển khoản đúng số tiền và nội dung, đơn tự chuyển sang &quot;Đã xác nhận&quot; và bạn nhận thông báo trên StayMaster.
                   Phòng được giữ cho bạn {quote?.paymentHoldMinutes ?? settings.paymentHoldMinutes} phút kể từ lúc đặt; quá thời gian này đơn tự huỷ.
                 </p>
               </div>

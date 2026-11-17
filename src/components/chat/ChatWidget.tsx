@@ -194,7 +194,7 @@ export function ChatWidget() {
     ? (conversation ? `${otherSide}${conversation.target === "partner" && conversation.hostName ? ` · ${conversation.hostName}` : ""}` : "Đang mở cuộc trò chuyện…")
     : mode.kind === "list" ? "Tin nhắn của bạn" : "Trợ lý StayMaster";
   const subtitle = mode.kind === "thread"
-    ? (conversation?.roomName ? `Về ${conversation.roomName}` : "Trả lời tại đây và qua email")
+    ? (conversation?.roomName ? `Về ${conversation.roomName}` : "Trả lời ngay tại đây")
     : mode.kind === "list" ? "Cuộc trò chuyện với chủ nhà và hỗ trợ" : "Trả lời tự động bằng AI";
 
   return (
@@ -282,7 +282,7 @@ export function ChatWidget() {
                 <>
                   <p className="text-[11px] text-center text-slate-500 bg-white border border-slate-200 rounded-xl px-3 py-2">
                     {conversation.source === "chatbot" ? "Trợ lý AI đã chuyển câu hỏi của bạn. " : ""}
-                    Bạn đang nhắn trực tiếp với {otherSide.toLowerCase()}. Câu trả lời hiện ở đây và được gửi qua email.
+                    Bạn đang nhắn trực tiếp với {otherSide.toLowerCase()}. Câu trả lời hiện ở đây, bạn nhận thông báo khi có tin mới.
                   </p>
                   {conversation.messages.map(m => (
                     <div key={m.id} className={`flex ${m.sender === "customer" ? "justify-end" : "justify-start"}`}>

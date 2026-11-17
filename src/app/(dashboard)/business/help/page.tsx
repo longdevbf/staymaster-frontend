@@ -147,7 +147,7 @@ const ARTICLES: Article[] = [
     id: "hom-thu",
     icon: "inbox",
     title: "Trả lời khách trong Hòm thư",
-    summary: "Câu hỏi của khách về phòng nằm trong Hòm thư. Khách nhận email khi bạn trả lời.",
+    summary: "Câu hỏi của khách về phòng nằm trong Hòm thư. Khách nhận thông báo khi bạn trả lời.",
     blocks: [
       {
         kind: "p",
@@ -158,7 +158,7 @@ const ARTICLES: Article[] = [
         items: [
           "Mở “Hòm thư” ở thanh bên trái và chọn cuộc trò chuyện.",
           "Viết câu trả lời và gửi.",
-          "Khách thấy câu trả lời trong khung chat trên trang và nhận email báo có trả lời mới.",
+          "Khách thấy câu trả lời trong khung chat trên trang và nhận thông báo có trả lời mới.",
         ],
       },
       { kind: "tip", text: "Trả lời sớm và rõ (giờ nhận phòng, chỗ đỗ xe, đường đi) giúp khách yên tâm đặt phòng." },

@@ -28,7 +28,7 @@ const FAQS: { q: string; a: ReactNode }[] = [
     q: "Bao lâu thì đơn được xác nhận?",
     a: (
       <p>
-        Khi StayMaster nhận đúng số tiền, đơn tự chuyển sang “Đã xác nhận” và bạn nhận email xác nhận. Không cần chờ chủ nhà duyệt. Nếu đã chuyển khoản mà đơn vẫn chưa xác nhận, bạn{" "}
+        Khi StayMaster nhận đúng số tiền, đơn tự chuyển sang “Đã xác nhận” và bạn nhận thông báo trên StayMaster. Không cần chờ chủ nhà duyệt. Nếu đã chuyển khoản mà đơn vẫn chưa xác nhận, bạn{" "}
         <Link href="/lien-he" className={linkClass}>
           liên hệ StayMaster
         </Link>{" "}
@@ -69,7 +69,7 @@ const FAQS: { q: string; a: ReactNode }[] = [
     q: "Làm sao hỏi chủ nhà trước khi đặt?",
     a: (
       <p>
-        Trên trang phòng có ô “Hỏi chủ nhà”. Bạn cần đăng nhập để gửi. Khi chủ nhà trả lời, bạn xem câu trả lời trong khung chat ở góc màn hình và nhận email báo.
+        Trên trang phòng có ô “Hỏi chủ nhà”. Bạn cần đăng nhập để gửi. Khi chủ nhà trả lời, bạn xem câu trả lời trong khung chat ở góc màn hình và nhận thông báo ở biểu tượng chuông.
       </p>
     ),
   },

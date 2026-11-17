@@ -22,12 +22,13 @@ của cả hai repo (chưa push). Mỗi ngày nối tiếp ngày trước, nên 
 Cập nhật 17/11/2026: đã đối chiếu lại từng mục SRS (2a–2g, 3a–3f), tất cả đã có trong code và đã chạy thử.
 Chatbot đã chạy với AI thật (DeepSeek, trả lời trong khoảng 2 giây, dưới mức 5 giây của SRS 3a).
 
-Chưa kiểm tra được (cần thông tin từ nhóm):
-- Gửi email thật qua SMTP: chưa có tài khoản; email đã được kiểm tra qua log. Các mục SRS cần email (khôi phục mật khẩu,
-  email khi tạo / duyệt / huỷ đơn, email xác nhận thanh toán, email trả lời từ hòm thư, gửi trong 30 giây) chỉ gửi thật
-  khi điền `Email:Smtp*` trên server.
-- Key AI của nhóm: hiện chạy local bằng key mượn tạm; server thật cần key riêng (`Ai:Provider`, `Ai:ApiKey`).
-- Deploy lên somee.com / Vercel và migration trên DB thật: xem `backend/DEPLOY.md`.
+Quyết định của chủ dự án (17/11/2026):
+- **Thông báo dùng tin nhắn hệ thống, không bắt buộc email.** Các chỗ SRS ghi "gửi email" (đơn mới / duyệt / huỷ, thanh toán,
+  chủ nhà trả lời) đều có thông báo trong chuông. Quên mật khẩu: người dùng liên hệ hỗ trợ, admin cấp mật khẩu tạm ở trang
+  Người dùng. Code gửi email vẫn giữ: điền `Email:Smtp*` trên server là email chạy thêm, trang Quên mật khẩu tự gửi link.
+- **AI dùng DeepSeek bằng key của chủ dự án**, đặt trên server qua `Ai__ApiKey` (không commit).
+
+Còn lại: deploy (Vercel cho frontend, máy chủ .NET cho backend) và migration trên DB thật — xem `backend/DEPLOY.md`.
 
 Khác với kế hoạch:
 - Mô hình AI mặc định là `claude-opus-5-5` (đổi được qua `Ai:Model`); thêm chế độ `offline` để chạy không cần key.

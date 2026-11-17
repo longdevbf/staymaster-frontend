@@ -132,7 +132,7 @@ export default function BookingDetailPage({
   const messageHost = async () => {
     const text = await promptDialog({
       title: "Nhắn chủ nhà",
-      message: "Chủ nhà trả lời trong khung chat ở góc dưới màn hình, bạn cũng nhận được email.",
+      message: "Chủ nhà trả lời trong khung chat ở góc dưới màn hình, bạn nhận thông báo khi có trả lời.",
       label: "Tin nhắn",
       defaultValue: `Đơn #${booking.id} (${formatDate(booking.checkIn)} – ${formatDate(booking.checkOut)}): `,
       multiline: true,
