@@ -8,6 +8,7 @@ import { getImageUrl } from '@/lib/image-utils';
 import { amenityDisplay } from '@/lib/amenities';
 import { useAuth } from '@/hooks/useAuth';
 import { InboxService } from '@/services/inbox.service';
+import { openConversation } from '@/lib/chat-events';
 import { ApiError } from '@/lib/api-client';
 
 
@@ -32,6 +33,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
       const res = await InboxService.ask(parseInt(id), question.trim());
       toast.success(res.message);
       setQuestion('');
+      openConversation(res.id);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Không gửi được câu hỏi');
     } finally {
@@ -99,7 +101,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
           <div>
             <h1 className="text-4xl font-black text-slate-900 mb-2 leading-tight">{room.name}</h1>
             <div className="flex items-center gap-4 text-sm font-bold text-slate-500">
-                <div className="flex items-center gap-1"><span className="material-symbols-outlined text-sm text-primary">star</span> {room.rating || 4.5}</div>
+                <div className="flex items-center gap-1"><span className="material-symbols-outlined text-sm text-primary">star</span> {room.rating ? room.rating.toFixed(1) : "Chưa có đánh giá"}</div>
                 <div className="flex items-center gap-1 underline underline-offset-4 decoration-2 decoration-primary/30">{room.fullAddress || room.propertyLocation}</div>
             </div>
           </div>
@@ -199,7 +201,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
 
               <div className="mb-12 border-t border-slate-100 pt-10">
                 <h2 className="text-2xl font-black text-slate-900 mb-2">Hỏi chủ nhà</h2>
-                <p className="text-slate-500 font-medium mb-4">Chủ nhà sẽ trả lời bạn qua email. Bạn cũng có thể hỏi trợ lý ở góc dưới màn hình.</p>
+                <p className="text-slate-500 font-medium mb-4">Chủ nhà trả lời ngay trong khung chat ở góc dưới màn hình (kèm email). Bạn cũng có thể hỏi trợ lý AI trước.</p>
                 <form onSubmit={askHost} className="space-y-3">
                   <textarea
                     value={question}

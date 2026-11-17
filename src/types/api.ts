@@ -296,20 +296,35 @@ export interface ChatReply {
   needsLogin: boolean;
   /** AI không trả lời được; đây là câu trả lời thay thế */
   fallback: boolean;
+  /** Cuộc trò chuyện vừa mở với chủ nhà / hỗ trợ (khi forwarded) */
+  conversationId?: number | null;
+  conversationWith?: "host" | "support" | null;
+}
+
+export interface InboxMessage {
+  id: number;
+  sender: "customer" | "host" | "support";
+  content: string;
+  createdAt: string;
 }
 
 export interface InboxQuestion {
   id: number;
   customerName: string;
+  /** Tên cơ sở (hoặc "Hỗ trợ StayMaster") trả lời khách */
+  hostName?: string | null;
   roomId?: number | null;
   roomName?: string | null;
   question: string;
   answer?: string | null;
   source: "chatbot" | "direct";
+  /** open = đang chờ chủ nhà/hỗ trợ; answered = tin cuối là của chủ nhà/hỗ trợ */
   status: "open" | "answered";
   target: "partner" | "admin";
   createdAt: string;
   answeredAt?: string | null;
+  lastMessageAt?: string | null;
+  messages: InboxMessage[];
 }
 
 export interface OccupancyRate {
