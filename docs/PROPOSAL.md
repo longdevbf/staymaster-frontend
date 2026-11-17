@@ -15,6 +15,48 @@ Mức công sức: **S** ≈ vài giờ, **M** ≈ 1 ngày, **L** ≈ 2–3 ngà
 Sau đợt này, chữ hiển thị trên các trang đã là tiếng Việt. Chữ tiếng Anh duy nhất còn lại là tên icon (`dashboard`,
 `search`...), vốn được font icon vẽ thành hình (xem mục C3).
 
+## Trạng thái — 17/11/2026: đã làm toàn bộ A1–A6, B1–B10, C1–C9, D1–D6
+
+Nhánh `feat/round1` (cả frontend và backend, chưa push). Kiểm thử: `backend/scripts/smoke_test.py` (API, tất cả qua)
+và một bài test trình duyệt 37 bước qua 3 vai trò (đặt phòng → QR → tự xác nhận → check-in/out → đánh giá → chủ nhà
+trả lời → admin ẩn/hiện; khoá tài khoản; từ chối phòng kèm lý do; rút tiền...), tất cả qua. 25 trang đã kiểm tra ở
+màn hình 375 px, không trang nào tràn ngang.
+
+**Lỗi tìm thấy khi rà lại và đã sửa**
+
+| Lỗi | Đã sửa |
+|-----|--------|
+| Chủ nhà được cộng cả 10% phí dịch vụ vào số dư (StayMaster không thu được gì) | Chủ nhà nhận `tổng − phí dịch vụ`; admin thấy "Phí dịch vụ đã thu" |
+| Check-in được cả đơn còn vài tháng nữa mới tới ngày | Chỉ check-in từ ngày nhận phòng tới trước ngày trả phòng (theo giờ Việt Nam) |
+| Trang phòng ghi "Phí dịch vụ 0 VND", tổng tạm tính thiếu phí và thuế | Báo giá lấy từ API, đủ phí, thuế, giá cuối tuần |
+| Tải lại trang thanh toán là mất mã QR; đơn chưa trả tiền không thanh toán tiếp được | `?bookingId=` mở lại đơn; nút "Thanh toán" trong Đơn của tôi |
+| Đơn chưa thanh toán giữ phòng mãi | Tự huỷ sau 30 phút (sửa được), tiền về trễ thì khôi phục đơn nếu phòng còn trống |
+| "Gợi ý gần tôi" im lặng khi bị từ chối quyền vị trí | Báo rõ lý do (bị chặn / hết thời gian / không xác định được) |
+| Chặn rút tiền nếu chưa tải ảnh chứng từ (2 bước) dù API cho dùng mã giao dịch | Ảnh tự tải lên khi chọn; chỉ cần ảnh hoặc mã giao dịch |
+
+**Đã làm theo đề xuất** (chi tiết từng mục ở bảng bên dưới)
+
+- Chung: trang chủ cho khách (A1), định dạng tiền/ngày thống nhất (A2), hộp xác nhận thay `alert()/confirm()` (A3),
+  footer + trang Liên hệ, Chính sách huỷ, Điều khoản, Quyền riêng tư, Câu hỏi thường gặp (A4), ô tìm kiếm và chuông
+  thông báo trên đầu trang (A5), menu thu gọn và rà giao diện điện thoại (A6).
+- Khách: đánh giá (B1), giữ phòng 30 phút có đếm ngược (B2), lịch làm mờ ngày đã kín (B3), lọc số khách / tiện nghi,
+  sắp xếp, phân trang, lọc nằm trên URL (B4), bản đồ OpenStreetMap ở trang phòng và trang tìm kiếm (B5), phòng yêu thích
+  (B6), tiện nghi thật trên thẻ phòng (B7), chia sẻ (B8), tải ảnh đại diện (B9), trang chi tiết đơn (B10).
+- Chủ nhà: thông báo trong app (C1), hồ sơ cơ sở có chọn vị trí trên bản đồ và giờ nhận/trả phòng (C2), font icon tự
+  host (C3), quản lý từng ảnh phòng (C4), báo cáo doanh thu theo tháng + xuất CSV (C5), lịch phòng × ngày và chặn ngày
+  (C6), giá cuối tuần T6–T7 (C7), trả lời đánh giá (C8), trang Trợ giúp viết lại (C9).
+- Admin: khối "Cần xử lý" (D1), khoá / mở khoá tài khoản, tìm, lọc, phân trang (D2), xem trước phòng và từ chối kèm
+  lý do (D3), trang Quản lý đơn (D4), trang Cấu hình phí / thuế / thời gian giữ phòng / liên hệ hỗ trợ (D5), ẩn đánh giá
+  vi phạm (D6).
+
+**Quyết định đã chọn (nhóm có thể đổi)**
+
+- Mô hình thu tiền: giữ phí dịch vụ 10% thu từ khách, bỏ bảng giá thuê bao trên trang chủ. Thuế 5% đi cùng tiền phòng
+  về chủ nhà.
+- Giữ phòng 30 phút cho đơn chưa thanh toán (đổi trong trang Cấu hình).
+- Có làm giao diện điện thoại ở mức "dùng được" (menu thu gọn, không tràn ngang); chưa thiết kế riêng cho điện thoại.
+- Giá cuối tuần áp dụng cho đêm thứ Sáu và thứ Bảy.
+
 ## A. Chung — "thuần Việt" và nhất quán
 
 | # | Hiện tại | Đề xuất | Công sức | Ưu tiên |
@@ -74,12 +116,12 @@ Sau đợt này, chữ hiển thị trên các trang đã là tiếng Việt. Ch
    báo cáo doanh thu cho đối tác, quản lý đơn và duyệt phòng chi tiết cho admin, toast thay `alert()`, rà giao diện điện thoại.
 3. **Đợt 3 (P3):** lịch đối tác, giá linh hoạt, trả lời / kiểm duyệt đánh giá, cấu hình hệ thống, trang Trợ giúp.
 
-## Cần nhóm quyết định
+## Còn mở
 
-- Mô hình kinh doanh hiển thị cho chủ nhà: thu phí dịch vụ 10% từ khách như hiện tại, hay có gói thuê bao như trang chủ
-  đang quảng cáo? (ảnh hưởng A1, D5)
-- Thời gian giữ phòng cho đơn chưa thanh toán (đề xuất 30 phút). (B2)
-- Có cần giao diện điện thoại ở đợt này không. (A6)
+- Hoàn tiền khi huỷ đơn đã thanh toán vẫn làm tay (admin nhận thông báo "Cần hoàn tiền"); chưa nối API hoàn tiền.
+- File CSV dùng dấu phẩy: Excel cài đặt vùng Việt Nam có thể dồn vào một cột (Google Sheets và Excel tiếng Anh mở đúng).
+- Ảnh bản đồ lấy trực tiếp từ máy chủ OpenStreetMap (miễn phí, giới hạn lưu lượng); nếu lượng truy cập lớn nên chuyển
+  sang nhà cung cấp tile có key.
 
 ## Dữ liệu mẫu
 
