@@ -17,6 +17,18 @@ export class UserService {
     });
   }
 
+  /** Admin khoá tài khoản (không xoá dữ liệu) */
+  static async lockUser(id: number, reason?: string) {
+    return fetchClient<{ message: string }>(`/users/${id}/lock`, {
+      method: "PUT",
+      body: JSON.stringify({ reason: reason ?? null }),
+    });
+  }
+
+  static async unlockUser(id: number) {
+    return fetchClient<{ message: string }>(`/users/${id}/unlock`, { method: "PUT" });
+  }
+
   static async deleteUser(id: number) {
     return fetchClient<{ message: string }>(`/users/${id}`, {
       method: "DELETE",

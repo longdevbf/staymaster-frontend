@@ -2,7 +2,7 @@ import type { BookingStatus } from "@/types/api";
 
 /** Nhãn và màu hiển thị cho từng trạng thái đơn — dùng chung cho mọi trang. */
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: "Chờ duyệt",
+  pending: "Chờ thanh toán",
   confirmed: "Đã xác nhận",
   checked_in: "Đang lưu trú",
   completed: "Hoàn thành",

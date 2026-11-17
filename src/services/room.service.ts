@@ -67,9 +67,10 @@ export const RoomService = {
     });
   },
 
-  async rejectRoom(id: number) {
+  async rejectRoom(id: number, reason?: string) {
     return fetchClient<{ message: string }>(`/rooms/${id}/reject`, {
       method: 'PUT',
+      body: JSON.stringify({ reason: reason ?? null }),
     });
   },
 

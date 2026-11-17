@@ -1,140 +1,257 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getImageUrl } from "@/lib/image-utils";
-import { errorMessage } from "@/lib/api-client";
+import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+import { ApiError } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
-import { UserProfile } from "@/types/api";
+import type { UserProfile } from "@/types/api";
+import { useAuth } from "@/hooks/useAuth";
+import { normalizeText } from "@/lib/text";
+import { formatDate, formatRelative } from "@/lib/format";
+import { confirmDialog, promptDialog } from "@/components/ui/dialog";
+import { Avatar, FilterTabs, PageHeader, Pagination, SearchBox, Spinner, TableMessage } from "@/components/admin/AdminUi";
 
-const ROLE_LABEL: Record<string, string> = {
-  admin: "Quản trị viên",
-  partner: "Đối tác",
-  customer: "Khách hàng",
+const PAGE_SIZE = 20;
+
+type RoleFilter = "all" | "customer" | "partner" | "admin";
+type StatusFilter = "all" | "active" | "locked";
+
+const ROLE_LABEL: Record<string, string> = { admin: "Quản trị", partner: "Chủ nhà", customer: "Khách" };
+const ROLE_CLASS: Record<string, string> = {
+  admin: "bg-purple-100 text-purple-800",
+  partner: "bg-blue-100 text-blue-800",
+  customer: "bg-slate-100 text-slate-700",
 };
 
-export default function AdminUsers() {
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+const isLocked = (u: UserProfile) => u.status?.toLowerCase() === "locked";
+const roleOf = (u: UserProfile) => u.role?.toLowerCase() ?? "customer";
 
-  const loadUsers = async () => {
-    setLoading(true);
-    try {
-      const data = await UserService.getAllUsers();
-      setUsers(data as unknown as UserProfile[] || []);
-    } catch (error) {
-      console.error("Failed to fetch users:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function AdminUsers() {
+  const { user: me } = useAuth();
+  const [users, setUsers] = useState<UserProfile[] | null>(null);
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState<RoleFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [page, setPage] = useState(1);
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const reload = () =>
+    UserService.getAllUsers()
+      .then(data => setUsers(data ?? []))
+      .catch(err => {
+        toast.error(err instanceof ApiError ? err.message : "Không tải được danh sách người dùng");
+        setUsers(u => u ?? []);
+      });
 
   useEffect(() => {
-    loadUsers();
+    let alive = true;
+    UserService.getAllUsers()
+      .then(data => { if (alive) setUsers(data ?? []); })
+      .catch(err => {
+        if (!alive) return;
+        toast.error(err instanceof ApiError ? err.message : "Không tải được danh sách người dùng");
+        setUsers([]);
+      });
+    return () => { alive = false; };
   }, []);
 
-  const handleDelete = async (id: number) => {
-    if (window.confirm("Xóa người dùng này?")) {
-      try {
-        await UserService.deleteUser(id);
-        alert("Đã xóa người dùng");
-        loadUsers();
-      } catch (error) {
-        alert(errorMessage(error, "Không xóa được người dùng. Bạn không thể xóa tài khoản đang đăng nhập."));
-      }
+  const byRole = useMemo(() => {
+    const q = normalizeText(search);
+    return (users ?? []).filter(u => {
+      if (status === "active" && isLocked(u)) return false;
+      if (status === "locked" && !isLocked(u)) return false;
+      if (!q) return true;
+      return [u.fullName, u.email, u.phone].some(v => normalizeText(v).includes(q));
+    });
+  }, [users, search, status]);
+
+  const filtered = useMemo(() => byRole.filter(u => role === "all" || roleOf(u) === role), [byRole, role]);
+  const countRole = (r: RoleFilter) => (r === "all" ? byRole.length : byRole.filter(u => roleOf(u) === r).length);
+  const lockedCount = (users ?? []).filter(isLocked).length;
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const shown = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const run = async (id: number, call: () => Promise<{ message?: string }>, fallback: string) => {
+    setBusyId(id);
+    try {
+      const res = await call();
+      toast.success(res?.message || fallback);
+      await reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Thao tác không thành công");
+    } finally {
+      setBusyId(null);
     }
   };
 
+  const lock = async (u: UserProfile) => {
+    const reason = await promptDialog({
+      title: `Khoá tài khoản ${u.fullName}?`,
+      message: "Người này sẽ không đăng nhập được nữa. Dữ liệu và lịch sử đơn vẫn được giữ, bạn có thể mở khoá bất cứ lúc nào.",
+      label: "Lý do (không bắt buộc, chỉ lưu trong nhật ký)",
+      placeholder: "Ví dụ: đặt phòng ảo nhiều lần",
+      multiline: true,
+      maxLength: 500,
+      confirmText: "Khoá tài khoản",
+      danger: true,
+    });
+    if (reason === null) return;
+    await run(u.id, () => UserService.lockUser(u.id, reason || undefined), "Đã khoá tài khoản");
+  };
+
+  const unlock = async (u: UserProfile) => {
+    const ok = await confirmDialog({
+      title: `Mở khoá tài khoản ${u.fullName}?`,
+      message: "Người này sẽ đăng nhập và đặt phòng lại được như bình thường.",
+      confirmText: "Mở khoá",
+    });
+    if (!ok) return;
+    await run(u.id, () => UserService.unlockUser(u.id), "Đã mở khoá tài khoản");
+  };
+
+  const remove = async (u: UserProfile) => {
+    const ok = await confirmDialog({
+      title: `Xoá vĩnh viễn ${u.fullName}?`,
+      message:
+        "Thao tác này xoá tài khoản cùng dữ liệu liên quan và không khôi phục được.\n\n" +
+        "Nếu chỉ muốn chặn người này, hãy dùng “Khoá” — lịch sử đơn và giao dịch vẫn được giữ.",
+      confirmText: "Vẫn xoá",
+      cancelText: "Không xoá",
+      danger: true,
+    });
+    if (!ok) return;
+    await run(u.id, () => UserService.deleteUser(u.id), "Đã xoá người dùng");
+  };
+
+  const resetPage = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
+
   return (
-    <section className="flex-1 p-4 md:p-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 ">Quản lý người dùng</h1>
-          <p className="text-slate-500 ">Xem và quản lý khách hàng, đối tác đã đăng ký.</p>
+    <div className="space-y-6">
+      <PageHeader title="Người dùng" subtitle="Khách, chủ nhà và quản trị viên đã đăng ký. Khoá tài khoản thay vì xoá để giữ lịch sử." />
+
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <SearchBox live placeholder="Tìm theo tên, email hoặc số điện thoại" onSearch={resetPage(setSearch)} />
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:justify-between">
+          <FilterTabs<RoleFilter> label="Lọc theo vai trò" value={role} onChange={resetPage(setRole)} tabs={[
+            { value: "all", label: "Tất cả", count: countRole("all") },
+            { value: "customer", label: "Khách", count: countRole("customer") },
+            { value: "partner", label: "Chủ nhà", count: countRole("partner") },
+            { value: "admin", label: "Quản trị", count: countRole("admin") },
+          ]} />
+          <FilterTabs<StatusFilter> label="Lọc theo trạng thái" value={status} onChange={resetPage(setStatus)} tabs={[
+            { value: "all", label: "Mọi trạng thái" },
+            { value: "active", label: "Đang hoạt động" },
+            { value: "locked", label: "Đã khoá", count: lockedCount },
+          ]} />
         </div>
       </div>
 
-      <div className="bg-white  rounded-xl border border-slate-200  shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
-              <tr className="bg-slate-50  border-b border-slate-200 ">
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">ID / Họ tên</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Email & Liên hệ</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Vai trò</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Ngày tham gia</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500  text-right">Thao tác</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
+                <th className="px-4 py-3">Người dùng</th>
+                <th className="px-4 py-3">Liên hệ</th>
+                <th className="px-4 py-3">Vai trò</th>
+                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3">Hoạt động cuối</th>
+                <th className="px-4 py-3">Ngày tham gia</th>
+                <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 ">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-slate-500">Đang tải người dùng...</td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-slate-500">Chưa có người dùng.</td>
-                </tr>
+            <tbody className="divide-y divide-slate-100">
+              {users === null ? (
+                <TableMessage colSpan={7}>Đang tải người dùng...</TableMessage>
+              ) : shown.length === 0 ? (
+                <TableMessage colSpan={7}>
+                  {users.length === 0 ? "Chưa có người dùng." : "Không có ai khớp với bộ lọc."}
+                </TableMessage>
               ) : (
-                users.map(user => (
-                  <tr key={user.id} className="hover:bg-slate-50  transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 rounded-full bg-slate-200  flex items-center justify-center text-xl font-bold border border-slate-200  overflow-hidden">
-                          <span className="relative w-full h-full flex items-center justify-center">
-                            {user.fullName.charAt(0).toUpperCase()}
-                            {user.avatar && (
-                              <img
-                                src={getImageUrl(user.avatar) ?? undefined}
-                                alt={user.fullName}
-                                className="absolute inset-0 w-full h-full object-cover"
-                                onError={e => { e.currentTarget.style.display = "none"; }}
-                              />
-                            )}
+                shown.map(u => {
+                  const r = roleOf(u);
+                  const locked = isLocked(u);
+                  const isMe = me?.id === u.id;
+                  const canLock = r !== "admin" && !isMe;
+                  const busy = busyId === u.id;
+                  return (
+                    <tr key={u.id} className={`hover:bg-slate-50 transition-colors ${locked ? "bg-rose-50/40" : ""}`}>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Avatar name={u.fullName} src={u.avatar} />
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900">
+                              {u.fullName}
+                              {isMe && <span className="ml-1.5 text-xs font-bold text-primary">(bạn)</span>}
+                            </p>
+                            <p className="text-xs text-slate-500">ID {u.id}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-slate-900 break-all">{u.email}</p>
+                        <p className="text-xs text-slate-500">{u.phone || "Chưa có số điện thoại"}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${ROLE_CLASS[r] ?? ROLE_CLASS.customer}`}>
+                          {ROLE_LABEL[r] ?? u.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {locked ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                            <span className="material-symbols-outlined text-[14px]">lock</span>Đã khoá
                           </span>
+                        ) : (
+                          <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                            Đang hoạt động
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                        {u.lastActive ? formatRelative(u.lastActive) : <span className="text-slate-400">Chưa đăng nhập</span>}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDate(u.createdAt)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end items-center gap-1.5">
+                          {busy && <Spinner className="size-4 text-slate-400" />}
+                          {locked ? (
+                            <button type="button" onClick={() => unlock(u)} disabled={busy}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                              <span className="material-symbols-outlined text-[16px]">lock_open</span>Mở khoá
+                            </button>
+                          ) : canLock ? (
+                            <button type="button" onClick={() => lock(u)} disabled={busy}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">
+                              <span className="material-symbols-outlined text-[16px]">lock</span>Khoá
+                            </button>
+                          ) : (
+                            <button type="button" disabled
+                              title={isMe ? "Bạn không thể khoá tài khoản của chính mình" : "Không thể khoá tài khoản quản trị viên"}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-400 cursor-not-allowed">
+                              <span className="material-symbols-outlined text-[16px]">lock</span>Khoá
+                            </button>
+                          )}
+                          {!isMe && (
+                            <button type="button" onClick={() => remove(u)} disabled={busy}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
+                              title="Xoá vĩnh viễn" aria-label={`Xoá ${u.fullName}`}>
+                              <span className="material-symbols-outlined text-[20px]">delete</span>
+                            </button>
+                          )}
                         </div>
-                        <div>
-                          <p className="font-bold text-slate-900 ">{user.fullName}</p>
-                          <p className="text-xs text-slate-500 ">ID: {user.id}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-semibold text-slate-900 ">{user.email}</p>
-                      <p className="text-sm text-slate-500">{user.phone || 'Chưa có SĐT'} | {user.cccd || 'Chưa có CCCD'}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
-                        user.role === 'partner' ? 'bg-blue-100 text-blue-800' :
-                        'bg-slate-100 text-slate-800'
-                      }`}>
-                        {ROLE_LABEL[user.role.toLowerCase()] ?? user.role.toUpperCase()}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="text-sm text-slate-600 ">
-                        {new Date(user.createdAt).toLocaleDateString("vi-VN")}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => handleDelete(user.id)}
-                          className="p-2 text-slate-400 hover:text-red-500 transition-colors"
-                          title="Xóa người dùng"
-                        >
-                          <span className="material-symbols-outlined text-[20px]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
+        <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} unit="người dùng" />
       </div>
-    </section>
+    </div>
   );
 }
-

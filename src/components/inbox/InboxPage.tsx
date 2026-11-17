@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { formatDateTime } from "@/lib/format";
 import { InboxService } from "@/services/inbox.service";
 import { ApiError } from "@/lib/api-client";
 import type { InboxQuestion } from "@/types/api";
@@ -14,8 +16,18 @@ const REFRESH_MS = 15000;
  * Hòm thư (SRS 2e) — dùng chung cho Đối tác và Admin. Mỗi mục là một cuộc trò chuyện với khách:
  * trả lời bao nhiêu lần cũng được, khách thấy ngay trong khung chat và nhận email.
  */
-export function InboxPage({ title, subtitle }: { title: string; subtitle: string }) {
-  const [filter, setFilter] = useState<Filter>("open");
+export function InboxPage(props: { title: string; subtitle: string }) {
+  return (
+    <Suspense fallback={null}>
+      <InboxPageInner {...props} />
+    </Suspense>
+  );
+}
+
+function InboxPageInner({ title, subtitle }: { title: string; subtitle: string }) {
+  // ?c=<id>: mở từ thông báo — hiện tất cả và cuộn tới cuộc trò chuyện đó
+  const focusId = Number(useSearchParams().get("c")) || null;
+  const [filter, setFilter] = useState<Filter>(focusId ? "all" : "open");
   const [items, setItems] = useState<InboxQuestion[] | null>(null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [sendingId, setSendingId] = useState<number | null>(null);
@@ -35,6 +47,11 @@ export function InboxPage({ title, subtitle }: { title: string; subtitle: string
     const timer = setInterval(() => { if (document.visibilityState === "visible") load(filter); }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [filter, load]);
+
+  useEffect(() => {
+    if (!focusId || !items?.some(q => q.id === focusId)) return;
+    document.getElementById(`conv-${focusId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusId, items]);
 
   const reply = async (q: InboxQuestion) => {
     const text = drafts[q.id]?.trim();
@@ -84,7 +101,8 @@ export function InboxPage({ title, subtitle }: { title: string; subtitle: string
       ) : (
         <div className="space-y-4">
           {items.map(q => (
-            <div key={q.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div key={q.id} id={`conv-${q.id}`}
+              className={`bg-white p-5 rounded-2xl border shadow-sm ${q.id === focusId ? "border-primary ring-2 ring-primary/20" : "border-slate-200"}`}>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-3">
                 <span className="font-bold text-slate-900">{q.customerName}</span>
                 {q.roomName && <span>· {q.roomName}</span>}
@@ -107,7 +125,7 @@ export function InboxPage({ title, subtitle }: { title: string; subtitle: string
                       </div>
                       <p className={`text-[10px] text-slate-400 mt-0.5 ${m.sender === "customer" ? "ml-1" : "text-right mr-1"}`}>
                         {m.sender === "customer" ? q.customerName : m.sender === "support" ? "Hỗ trợ" : "Bạn"} ·{" "}
-                        {new Date(m.createdAt).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}
+                        {formatDateTime(m.createdAt)}
                       </p>
                     </div>
                   </div>

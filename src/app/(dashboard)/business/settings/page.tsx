@@ -1,331 +1,374 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- ảnh đại diện lấy từ máy chủ API, next/image chưa được cấu hình cho host này */
 
-import { useEffect, useState } from "react";
-import { errorMessage } from "@/lib/api-client";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
+import { ApiError } from "@/lib/api-client";
+import { getImageUrl } from "@/lib/image-utils";
+import { confirmDialog } from "@/components/ui/dialog";
 import { UserService } from "@/services/user.service";
 import { PartnerService } from "@/services/partner.service";
+import { UploadService } from "@/services/upload.service";
 import { useAuth } from "@/hooks/useAuth";
-import { BankAccount, UpdateProfileRequest } from "@/types/api";
+import type { BankAccount, UpdateProfileRequest } from "@/types/api";
 
-type TabType = 'personal' | 'business' | 'bank';
+type TabType = "personal" | "business" | "bank";
+const TABS: { id: TabType; label: string; icon: string }[] = [
+  { id: "personal", label: "Hồ sơ cá nhân", icon: "person" },
+  { id: "business", label: "Thông tin kinh doanh", icon: "business" },
+  { id: "bank", label: "Tài khoản ngân hàng", icon: "account_balance" },
+];
 
-export default function BusinessSettings() {
+const inputCls =
+  "w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none";
+const labelCls = "block text-sm font-bold text-slate-700 mb-1.5";
+const MAX_AVATAR = 5 * 1024 * 1024;
+
+const errText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
+
+export default function BusinessSettingsPage() {
+  return (
+    <Suspense fallback={<Spinner />}>
+      <BusinessSettings />
+    </Suspense>
+  );
+}
+
+function Spinner() {
+  return (
+    <div className="flex items-center justify-center h-64">
+      <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
+
+function BusinessSettings() {
+  const router = useRouter();
+  const tabParam = useSearchParams().get("tab");
+  const activeTab: TabType = TABS.some(t => t.id === tabParam) ? (tabParam as TabType) : "personal";
   const { updateProfile } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>('personal');
+
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  
-  // Personal Info State
-  const [personalForm, setPersonalForm] = useState<UpdateProfileRequest>({
-    fullName: "",
-    phone: "",
-    cccd: "",
-    address: "",
-    avatar: ""
-  });
+  const [saving, setSaving] = useState<TabType | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInput = useRef<HTMLInputElement>(null);
 
-  // Business Info State
-  const [businessForm, setBusinessForm] = useState({
-    businessName: "",
-    businessType: "",
-    address: "",
-    description: ""
-  });
-
-  // Bank Info State
+  const [personalForm, setPersonalForm] = useState<UpdateProfileRequest>({ fullName: "", phone: "", cccd: "", address: "", avatar: "" });
+  const [email, setEmail] = useState("");
+  const [businessForm, setBusinessForm] = useState({ businessName: "", businessType: "", address: "", description: "" });
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [showBankForm, setShowBankForm] = useState(false);
-  const [bankForm, setBankForm] = useState({
-    bankName: "",
-    accountNumber: "",
-    accountHolder: "",
-    isPrimary: false
-  });
+  const [bankForm, setBankForm] = useState({ bankName: "", accountNumber: "", accountHolder: "", isPrimary: false });
 
-  const fetchData = async () => {
-    setLoading(true);
+  const loadBanks = useCallback(async () => {
+    setBankAccounts((await PartnerService.getBankAccounts()) ?? []);
+  }, []);
+
+  useEffect(() => {
+    Promise.allSettled([UserService.getProfile(), PartnerService.getPartnerProfile(), loadBanks()])
+      .then(([user, partner, banks]) => {
+        if (user.status === "fulfilled" && user.value) {
+          const u = user.value;
+          setEmail(u.email ?? "");
+          setPersonalForm({ fullName: u.fullName || "", phone: u.phone || "", cccd: u.cccd || "", address: u.address || "", avatar: u.avatar || "" });
+        }
+        if (partner.status === "fulfilled" && partner.value) {
+          const p = partner.value;
+          setBusinessForm({ businessName: p.businessName || "", businessType: p.businessType || "", address: p.address || "", description: p.description || "" });
+        }
+        const failed = [user, partner, banks].find(r => r.status === "rejected") as PromiseRejectedResult | undefined;
+        if (failed) toast.error(errText(failed.reason, "Không tải được một phần thông tin cài đặt"));
+      })
+      .finally(() => setLoading(false));
+  }, [loadBanks]);
+
+  const setTab = (t: TabType) => router.replace(t === "personal" ? "/business/settings" : `/business/settings?tab=${t}`, { scroll: false });
+
+  const uploadAvatar = async (file: File | undefined) => {
+    if (avatarInput.current) avatarInput.current.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return void toast.error("Chỉ chọn file ảnh");
+    if (file.size > MAX_AVATAR) return void toast.error("Ảnh tối đa 5 MB");
+    setUploadingAvatar(true);
     try {
-      // Fetch User Profile
-      const userData = await UserService.getProfile();
-      if (userData) {
-        setPersonalForm({
-          fullName: userData.fullName || "",
-          phone: userData.phone || "",
-          cccd: userData.cccd || "",
-          address: userData.address || "",
-          avatar: userData.avatar || ""
-        });
-      }
-
-      // Fetch Partner Profile
-      const partnerData = await PartnerService.getPartnerProfile();
-      if (partnerData) {
-        setBusinessForm({
-          businessName: partnerData.businessName || "",
-          businessType: partnerData.businessType || "",
-          address: partnerData.address || "",
-          description: partnerData.description || ""
-        });
-      }
-
-      // Fetch Bank Accounts
-      const banks = await PartnerService.getBankAccounts();
-      setBankAccounts(banks || []);
-
-    } catch (error) {
-      console.error("Failed to load settings data:", error);
+      const { url } = await UploadService.uploadImage(file);
+      setPersonalForm(f => ({ ...f, avatar: url }));
+      toast.success("Đã tải ảnh lên. Bấm “Lưu thay đổi” để dùng ảnh này.");
+    } catch (err) {
+      toast.error(errText(err, "Không tải được ảnh"));
     } finally {
-      setLoading(false);
+      setUploadingAvatar(false);
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
   const handlePersonalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    setSaving("personal");
     try {
       await UserService.updateProfile(personalForm);
-      alert("Đã cập nhật hồ sơ cá nhân!");
       updateProfile({ fullName: personalForm.fullName, avatar: personalForm.avatar });
-    } catch (error) {
-      alert(errorMessage(error, "Cập nhật thất bại"));
+      toast.success("Đã lưu hồ sơ cá nhân");
+    } catch (err) {
+      toast.error(errText(err, "Lưu thất bại, vui lòng thử lại"));
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
   const handleBusinessSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    setSaving("business");
     try {
       await PartnerService.updatePartnerProfile(businessForm);
-      alert("Đã cập nhật thông tin kinh doanh!");
-    } catch (error) {
-      alert(errorMessage(error, "Cập nhật thất bại"));
+      toast.success("Đã lưu thông tin kinh doanh");
+    } catch (err) {
+      toast.error(errText(err, "Lưu thất bại, vui lòng thử lại"));
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
   const handleBankSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    setSaving("bank");
     try {
-      await PartnerService.saveBankAccount(bankForm);
-      alert("Đã lưu tài khoản ngân hàng!");
+      await PartnerService.saveBankAccount({ ...bankForm, accountNumber: bankForm.accountNumber.replace(/\s/g, "") });
+      toast.success("Đã lưu tài khoản ngân hàng");
       setShowBankForm(false);
       setBankForm({ bankName: "", accountNumber: "", accountHolder: "", isPrimary: false });
-      const banks = await PartnerService.getBankAccounts();
-      setBankAccounts(banks || []);
-    } catch (error) {
-      alert(errorMessage(error, "Lưu thất bại"));
+      await loadBanks();
+    } catch (err) {
+      toast.error(errText(err, "Lưu tài khoản thất bại"));
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
-  const handleDeleteBank = async (id: number) => {
-    if (!confirm("Xóa tài khoản ngân hàng này?")) return;
+  const handleDeleteBank = async (acc: BankAccount) => {
+    const ok = await confirmDialog({
+      title: "Xoá tài khoản ngân hàng?",
+      message: `${acc.bankName} · ${acc.accountNumber} (${acc.accountHolder})`,
+      confirmText: "Xoá",
+      danger: true,
+    });
+    if (!ok) return;
     try {
-      await PartnerService.deleteBankAccount(id);
-      setBankAccounts(bankAccounts.filter(p => p.id !== id));
-    } catch {
-      alert("Xóa thất bại");
+      await PartnerService.deleteBankAccount(acc.id);
+      setBankAccounts(list => list.filter(p => p.id !== acc.id));
+      toast.success("Đã xoá tài khoản");
+    } catch (err) {
+      toast.error(errText(err, "Xoá thất bại"));
     }
   };
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-    </div>
-  );
+  if (loading) return <Spinner />;
+
+  const avatarUrl = getImageUrl(personalForm.avatar);
 
   return (
     <>
       <div className="mb-8">
-        <h1 className="text-4xl font-black tracking-tight mb-2">Cài đặt</h1>
-        <p className="text-slate-500  text-lg">Quản lý tài khoản, thông tin kinh doanh và tài khoản nhận tiền.</p>
+        <h1 className="text-3xl font-black tracking-tight text-slate-900">Cài đặt</h1>
+        <p className="text-slate-500 mt-1">Hồ sơ của bạn, thông tin kinh doanh và tài khoản nhận tiền.</p>
       </div>
 
-      <div className="flex gap-4 mb-8 border-b border-slate-200 ">
-        <button 
-          onClick={() => setActiveTab('personal')}
-          className={`pb-4 px-2 font-bold text-sm transition-all relative ${activeTab === 'personal' ? 'text-primary' : 'text-slate-400'}`}
-        >
-          Hồ sơ cá nhân
-          {activeTab === 'personal' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary rounded-t-full"></div>}
-        </button>
-        <button 
-          onClick={() => setActiveTab('business')}
-          className={`pb-4 px-2 font-bold text-sm transition-all relative ${activeTab === 'business' ? 'text-primary' : 'text-slate-400'}`}
-        >
-          Thông tin kinh doanh
-          {activeTab === 'business' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary rounded-t-full"></div>}
-        </button>
-        <button 
-          onClick={() => setActiveTab('bank')}
-          className={`pb-4 px-2 font-bold text-sm transition-all relative ${activeTab === 'bank' ? 'text-primary' : 'text-slate-400'}`}
-        >
-          Tài khoản ngân hàng
-          {activeTab === 'bank' && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary rounded-t-full"></div>}
-        </button>
+      <div className="flex gap-1 sm:gap-4 mb-8 border-b border-slate-200 overflow-x-auto" role="tablist">
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={activeTab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`pb-3 px-2 font-bold text-sm whitespace-nowrap relative flex items-center gap-1.5 ${activeTab === t.id ? "text-primary" : "text-slate-400 hover:text-slate-600"}`}
+          >
+            <span className="material-symbols-outlined text-[18px]">{t.icon}</span>
+            {t.label}
+            {activeTab === t.id && <span className="absolute bottom-0 left-0 right-0 h-1 bg-primary rounded-t-full" />}
+          </button>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-1 gap-8 max-w-4xl">
-        {activeTab === 'personal' && (
-          <section className="bg-white  rounded-xl border border-slate-200  p-8 shadow-sm">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">person</span>
-              Thông tin cá nhân
-            </h2>
+      <div className="max-w-4xl">
+        {activeTab === "personal" && (
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm">
             <form onSubmit={handlePersonalSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-bold mb-2">Họ và tên</label>
-                  <input required className="w-full rounded-xl border-slate-200   px-4 py-3" value={personalForm.fullName} onChange={e => setPersonalForm({...personalForm, fullName: e.target.value})} />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="h-20 w-20 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center text-slate-400 shrink-0">
+                  {avatarUrl ? <img src={avatarUrl} alt="Ảnh đại diện" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-4xl">person</span>}
                 </div>
-                <div>
-                  <label className="block text-sm font-bold mb-2">Số điện thoại</label>
-                  <input className="w-full rounded-xl border-slate-200   px-4 py-3" value={personalForm.phone} onChange={e => setPersonalForm({...personalForm, phone: e.target.value})} />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold mb-2">Số CCCD</label>
-                  <input className="w-full rounded-xl border-slate-200   px-4 py-3" value={personalForm.cccd} onChange={e => setPersonalForm({...personalForm, cccd: e.target.value})} />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold mb-2">Link ảnh đại diện</label>
-                  <input className="w-full rounded-xl border-slate-200   px-4 py-3" value={personalForm.avatar} onChange={e => setPersonalForm({...personalForm, avatar: e.target.value})} />
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={uploadingAvatar} onClick={() => avatarInput.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary disabled:opacity-60">
+                      <span className={`material-symbols-outlined text-[18px] ${uploadingAvatar ? "animate-spin" : ""}`}>{uploadingAvatar ? "progress_activity" : "upload"}</span>
+                      {uploadingAvatar ? "Đang tải..." : "Đổi ảnh đại diện"}
+                    </button>
+                    {personalForm.avatar && (
+                      <button type="button" onClick={() => setPersonalForm(f => ({ ...f, avatar: "" }))}
+                        className="px-3 py-2 rounded-xl text-sm font-bold text-slate-500 hover:text-red-600">
+                        Bỏ ảnh
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500">JPG, PNG hoặc WEBP, tối đa 5 MB.</p>
+                  <input ref={avatarInput} type="file" accept="image/*" hidden onChange={e => uploadAvatar(e.target.files?.[0])} />
                 </div>
               </div>
-              <div>
-                <label className="block text-sm font-bold mb-2">Địa chỉ</label>
-                <textarea rows={2} className="w-full rounded-xl border-slate-200   px-4 py-3 shadow-inner" value={personalForm.address} onChange={e => setPersonalForm({...personalForm, address: e.target.value})} />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <label className="block">
+                  <span className={labelCls}>Họ và tên</span>
+                  <input required className={inputCls} value={personalForm.fullName} onChange={e => setPersonalForm({ ...personalForm, fullName: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className={labelCls}>Email đăng nhập</span>
+                  <input disabled className={`${inputCls} opacity-70`} value={email} />
+                </label>
+                <label className="block">
+                  <span className={labelCls}>Số điện thoại</span>
+                  <input type="tel" className={inputCls} value={personalForm.phone} onChange={e => setPersonalForm({ ...personalForm, phone: e.target.value })} placeholder="09xx xxx xxx" />
+                  <span className="block text-xs text-slate-500 mt-1">Khách đã thanh toán thấy số này để liên hệ khi đến.</span>
+                </label>
+                <label className="block">
+                  <span className={labelCls}>Số CCCD</span>
+                  <input className={inputCls} inputMode="numeric" value={personalForm.cccd} onChange={e => setPersonalForm({ ...personalForm, cccd: e.target.value })} />
+                </label>
               </div>
-              <div className="flex justify-end pt-4">
-                <button type="submit" disabled={saving} className="bg-primary text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-                  {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              <label className="block">
+                <span className={labelCls}>Địa chỉ</span>
+                <textarea rows={2} className={inputCls} value={personalForm.address} onChange={e => setPersonalForm({ ...personalForm, address: e.target.value })} />
+              </label>
+              <div className="flex justify-end pt-2">
+                <button type="submit" disabled={saving === "personal" || uploadingAvatar}
+                  className="bg-primary text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 disabled:opacity-60">
+                  {saving === "personal" ? "Đang lưu..." : "Lưu thay đổi"}
                 </button>
               </div>
             </form>
           </section>
         )}
 
-        {activeTab === 'business' && (
-          <section className="bg-white  rounded-xl border border-slate-200  p-8 shadow-sm">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">business</span>
-              Thông tin kinh doanh
-            </h2>
-            <form onSubmit={handleBusinessSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-bold mb-2">Tên kinh doanh</label>
-                  <input required className="w-full rounded-xl border-slate-200   px-4 py-3" value={businessForm.businessName} onChange={e => setBusinessForm({...businessForm, businessName: e.target.value})} />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold mb-2">Loại hình kinh doanh</label>
-                  <select className="w-full rounded-xl border-slate-200   px-4 py-3" value={businessForm.businessType} onChange={e => setBusinessForm({...businessForm, businessType: e.target.value})}>
+        {activeTab === "business" && (
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm">
+            <p className="text-sm text-slate-500 mb-6">
+              Thông tin pháp lý của bạn với StayMaster. Địa chỉ, bản đồ và giờ nhận phòng của cơ sở sửa ở mục{" "}
+              <Link href="/business/listings?edit=property" className="font-bold text-primary hover:underline">Cơ sở &amp; phòng</Link>.
+            </p>
+            <form onSubmit={handleBusinessSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <label className="block">
+                  <span className={labelCls}>Tên kinh doanh</span>
+                  <input required className={inputCls} value={businessForm.businessName} onChange={e => setBusinessForm({ ...businessForm, businessName: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className={labelCls}>Loại hình kinh doanh</span>
+                  <select className={inputCls} value={businessForm.businessType} onChange={e => setBusinessForm({ ...businessForm, businessType: e.target.value })}>
                     <option value="">Chọn loại hình</option>
                     <option value="Personal">Cá nhân</option>
                     <option value="Company">Công ty / Doanh nghiệp</option>
                     <option value="Chain">Chuỗi khách sạn</option>
                   </select>
-                </div>
+                </label>
               </div>
-              <div>
-                <label className="block text-sm font-bold mb-2">Địa chỉ kinh doanh</label>
-                <input className="w-full rounded-xl border-slate-200   px-4 py-3" value={businessForm.address} onChange={e => setBusinessForm({...businessForm, address: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-sm font-bold mb-2">Giới thiệu</label>
-                <textarea rows={3} className="w-full rounded-xl border-slate-200   px-4 py-3" placeholder="Mô tả ngắn về dịch vụ của bạn..." value={businessForm.description} onChange={e => setBusinessForm({...businessForm, description: e.target.value})} />
-              </div>
-              <div className="flex justify-end pt-4">
-                <button type="submit" disabled={saving} className="bg-primary text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-                  {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              <label className="block">
+                <span className={labelCls}>Địa chỉ kinh doanh</span>
+                <input className={inputCls} value={businessForm.address} onChange={e => setBusinessForm({ ...businessForm, address: e.target.value })} />
+              </label>
+              <label className="block">
+                <span className={labelCls}>Giới thiệu</span>
+                <textarea rows={3} className={inputCls} placeholder="Mô tả ngắn về dịch vụ của bạn..." value={businessForm.description}
+                  onChange={e => setBusinessForm({ ...businessForm, description: e.target.value })} />
+              </label>
+              <div className="flex justify-end pt-2">
+                <button type="submit" disabled={saving === "business"}
+                  className="bg-primary text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 disabled:opacity-60">
+                  {saving === "business" ? "Đang lưu..." : "Lưu thay đổi"}
                 </button>
               </div>
             </form>
           </section>
         )}
 
-        {activeTab === 'bank' && (
+        {activeTab === "bank" && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">account_balance</span>
-                Tài khoản nhận tiền
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Tài khoản nhận tiền</h2>
+                <p className="text-sm text-slate-500">Tối đa 3 tài khoản. Tài khoản mặc định được chọn sẵn khi bạn rút tiền.</p>
+              </div>
               {bankAccounts.length < 3 && !showBankForm && (
-                <button onClick={() => setShowBankForm(true)} className="flex items-center gap-2 text-primary font-bold text-sm bg-primary/5 px-4 py-2 rounded-lg hover:bg-primary/10 transition-colors">
-                  <span className="material-symbols-outlined text-sm">add</span> Thêm tài khoản
+                <button onClick={() => setShowBankForm(true)}
+                  className="flex items-center gap-2 text-primary font-bold text-sm bg-primary/5 px-4 py-2 rounded-xl hover:bg-primary/10">
+                  <span className="material-symbols-outlined text-[18px]">add</span> Thêm tài khoản
                 </button>
               )}
             </div>
 
             {showBankForm && (
-              <section className="bg-slate-50  rounded-xl border border-dashed border-primary/30 p-6">
+              <section className="bg-slate-50 rounded-2xl border border-dashed border-primary/30 p-5 sm:p-6">
                 <div className="flex items-center justify-between mb-4">
-                   <h3 className="font-bold">Thêm tài khoản ngân hàng</h3>
-                   <button onClick={() => setShowBankForm(false)} className="text-slate-400 hover:text-red-500 transition-colors">
-                     <span className="material-symbols-outlined">close</span>
-                   </button>
+                  <h3 className="font-bold">Thêm tài khoản ngân hàng</h3>
+                  <button onClick={() => setShowBankForm(false)} className="text-slate-400 hover:text-red-500" aria-label="Đóng">
+                    <span className="material-symbols-outlined">close</span>
+                  </button>
                 </div>
                 <form onSubmit={handleBankSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold mb-1 uppercase tracking-wider text-slate-500">Ngân hàng</label>
-                      <input required placeholder="VD: Vietcombank" className="w-full rounded-lg border-slate-200   px-4 py-2" value={bankForm.bankName} onChange={e => setBankForm({...bankForm, bankName: e.target.value})} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold mb-1 uppercase tracking-wider text-slate-500">Số tài khoản</label>
-                      <input required placeholder="0123XXXXXXXX" className="w-full rounded-lg border-slate-200   px-4 py-2" value={bankForm.accountNumber} onChange={e => setBankForm({...bankForm, accountNumber: e.target.value})} />
-                    </div>
+                    <label className="block">
+                      <span className={labelCls}>Ngân hàng</span>
+                      <input required placeholder="VD: Vietcombank" className={inputCls} value={bankForm.bankName} onChange={e => setBankForm({ ...bankForm, bankName: e.target.value })} />
+                    </label>
+                    <label className="block">
+                      <span className={labelCls}>Số tài khoản</span>
+                      <input required inputMode="numeric" placeholder="0123456789" className={inputCls} value={bankForm.accountNumber}
+                        onChange={e => setBankForm({ ...bankForm, accountNumber: e.target.value })} />
+                    </label>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1 uppercase tracking-wider text-slate-500">Tên chủ tài khoản (viết không dấu)</label>
-                    <input required placeholder="NGUYEN VAN A" className="w-full rounded-lg border-slate-200   px-4 py-2" value={bankForm.accountHolder} onChange={e => setBankForm({...bankForm, accountHolder: e.target.value.toUpperCase()})} />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input type="checkbox" id="isPrimary" className="rounded text-primary focus:ring-primary h-4 w-4" checked={bankForm.isPrimary} onChange={e => setBankForm({...bankForm, isPrimary: e.target.checked})} />
-                    <label htmlFor="isPrimary" className="text-sm font-medium">Đặt làm tài khoản nhận tiền mặc định</label>
-                  </div>
-                  <button type="submit" disabled={saving} className="w-full bg-primary text-white py-3 rounded-lg font-bold">
-                    {saving ? 'Đang lưu...' : 'Lưu tài khoản'}
+                  <label className="block">
+                    <span className={labelCls}>Tên chủ tài khoản (viết không dấu)</span>
+                    <input required placeholder="NGUYEN VAN A" className={inputCls} value={bankForm.accountHolder}
+                      onChange={e => setBankForm({ ...bankForm, accountHolder: e.target.value.toUpperCase() })} />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" className="rounded text-primary focus:ring-primary h-4 w-4" checked={bankForm.isPrimary}
+                      onChange={e => setBankForm({ ...bankForm, isPrimary: e.target.checked })} />
+                    Đặt làm tài khoản nhận tiền mặc định
+                  </label>
+                  <button type="submit" disabled={saving === "bank"} className="w-full bg-primary text-white py-3 rounded-xl font-bold disabled:opacity-60">
+                    {saving === "bank" ? "Đang lưu..." : "Lưu tài khoản"}
                   </button>
                 </form>
               </section>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {bankAccounts.map((acc) => (
-                <div key={acc.id} className={`p-6 rounded-xl border transition-all relative ${acc.isPrimary ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-slate-200  bg-white  shadow-sm'}`}>
+              {bankAccounts.map(acc => (
+                <div key={acc.id} className={`p-5 sm:p-6 rounded-2xl border relative ${acc.isPrimary ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-slate-200 bg-white shadow-sm"}`}>
                   {acc.isPrimary && (
-                    <div className="absolute top-4 right-4 bg-primary text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded">Mặc định</div>
+                    <span className="absolute top-4 right-4 bg-primary text-white text-xs font-bold px-2 py-0.5 rounded-md">Mặc định</span>
                   )}
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="w-12 h-12 rounded-full bg-slate-100  flex items-center justify-center text-primary">
+                  <div className="flex items-center gap-4 mb-4 pr-20">
+                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-primary shrink-0">
                       <span className="material-symbols-outlined text-2xl">account_balance_wallet</span>
                     </div>
-                    <div>
-                      <p className="font-bold text-slate-900  leading-none mb-1">{acc.bankName}</p>
-                      <p className="text-xs text-slate-500 font-medium">{acc.accountHolder}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 leading-tight truncate">{acc.bankName}</p>
+                      <p className="text-xs text-slate-500 font-medium truncate">{acc.accountHolder}</p>
                     </div>
                   </div>
-                  <p className="text-lg font-mono tracking-widest text-slate-700  mb-4">{acc.accountNumber}</p>
+                  <p className="text-lg font-mono tracking-wider text-slate-700 mb-4 break-all">{acc.accountNumber}</p>
                   <div className="flex justify-end">
-                    <button onClick={() => handleDeleteBank(acc.id)} className="text-xs text-red-500 font-bold hover:underline">Xóa</button>
+                    <button onClick={() => handleDeleteBank(acc)} className="text-sm text-red-500 font-bold hover:underline">Xoá</button>
                   </div>
                 </div>
               ))}
-              
+
               {bankAccounts.length === 0 && !showBankForm && (
-                <div className="col-span-full py-12 text-center bg-slate-50  rounded-2xl border-2 border-dashed border-slate-200 ">
-                   <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">payments</span>
-                   <p className="text-slate-500">Chưa có tài khoản ngân hàng. Thêm tài khoản để nhận tiền khi rút.</p>
+                <div className="col-span-full py-12 px-6 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                  <span className="material-symbols-outlined text-4xl text-slate-300 mb-2">payments</span>
+                  <p className="text-slate-500">Chưa có tài khoản ngân hàng. Thêm tài khoản để nhận tiền khi rút.</p>
                 </div>
               )}
             </div>
@@ -335,4 +378,3 @@ export default function BusinessSettings() {
     </>
   );
 }
-

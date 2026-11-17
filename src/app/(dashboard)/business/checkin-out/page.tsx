@@ -1,355 +1,357 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- ảnh lấy từ máy chủ API, next/image chưa được cấu hình cho host này */
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
+import { ApiError } from "@/lib/api-client";
+import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } from "@/lib/booking-status";
+import { formatDate, formatDateTime, formatVnd } from "@/lib/format";
 import { getImageUrl } from "@/lib/image-utils";
 import { BookingService } from "@/services/booking.service";
-import type { Booking } from "@/types/api";
-import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } from "@/lib/booking-status";
-import { toast } from "react-hot-toast";
-import { 
-  Calendar, CheckCircle2, LogIn, LogOut, Search, User, 
-  Clock, Loader2,
-  AlertCircle
-} from "lucide-react";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
+import type { Booking, BookingStatus } from "@/types/api";
+import { PaymentCountdown } from "@/components/partner/PaymentCountdown";
+import { bookingMatches, checkInBlockedReason, checkInChip, dayOf } from "@/components/partner/booking-dates";
+import { cancelBooking, checkInBooking, checkOutBooking } from "@/components/partner/booking-actions";
+import { useToday } from "@/components/partner/use-now";
+
+type Tab = "checkin" | "checkout" | "pending" | "history";
+
+const TABS: { id: Tab; label: string; icon: string; badge: string; statuses: BookingStatus[]; empty: string }[] = [
+  { id: "checkin", label: "Nhận phòng", icon: "login", badge: "bg-primary", statuses: ["confirmed"], empty: "Không có khách nào chờ nhận phòng." },
+  { id: "checkout", label: "Trả phòng", icon: "logout", badge: "bg-emerald-600", statuses: ["checked_in"], empty: "Không có khách nào đang lưu trú." },
+  { id: "pending", label: "Chờ thanh toán", icon: "hourglass_top", badge: "bg-amber-500", statuses: ["pending"], empty: "Không có đơn nào đang chờ khách thanh toán." },
+  { id: "history", label: "Lịch sử", icon: "history", badge: "bg-slate-500", statuses: ["completed", "cancelled"], empty: "Chưa có đơn đã kết thúc." },
+];
+
+const time = (v?: string | null) => (v ? new Date(v).getTime() : 0);
+
+const SORT: Record<Tab, (a: Booking, b: Booking) => number> = {
+  checkin: (a, b) => dayOf(a.checkIn).localeCompare(dayOf(b.checkIn)) || a.id - b.id,
+  checkout: (a, b) => dayOf(a.checkOut).localeCompare(dayOf(b.checkOut)) || a.id - b.id,
+  pending: (a, b) => (time(a.paymentDeadline) || time(a.createdAt)) - (time(b.paymentDeadline) || time(b.createdAt)),
+  history: (a, b) => dayOf(b.checkOut).localeCompare(dayOf(a.checkOut)) || b.id - a.id,
+};
 
 export default function CheckInOutPage() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState<"checkin" | "checkout" | "history">("checkin");
-  const [processingId, setProcessingId] = useState<number | null>(null);
-
-  const fetchBookings = async () => {
-    try {
-      setLoading(true);
-      const data = await BookingService.getPartnerBookings();
-      setBookings(data);
-    } catch (error) {
-      console.error("Failed to fetch bookings:", error);
-      toast.error("Không thể tải danh sách đặt phòng");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchBookings();
-  }, []);
-
-  const handleCheckIn = async (id: number) => {
-    try {
-      setProcessingId(id);
-      await BookingService.checkIn(id);
-      toast.success("Check-in thành công!");
-      fetchBookings();
-    } catch {
-      toast.error("Lỗi khi check-in");
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  const handleCheckOut = async (id: number) => {
-    if (!confirm("Check-out và hoàn tất đơn đặt phòng cho khách này?")) return;
-    
-    try {
-      setProcessingId(id);
-      await BookingService.complete(id);
-      toast.success("Check-out thành công! Tiền đã được cộng vào số dư của bạn.");
-      fetchBookings();
-    } catch {
-      toast.error("Lỗi khi check-out");
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  const filteredBookings = bookings.filter(b => {
-    const matchesSearch = 
-      b.roomName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      b.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      b.roomCode?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (activeTab === "checkin") {
-      return b.status?.toLowerCase() === "confirmed" && matchesSearch;
-    } else if (activeTab === "checkout") {
-      return b.status?.toLowerCase() === "checked_in" && matchesSearch;
-    } else {
-      return b.status?.toLowerCase() === "completed" && matchesSearch;
-    }
-  });
-
   return (
-    <div className="p-4 md:p-8 space-y-8 bg-slate-50/50  min-h-screen">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900  flex items-center gap-3">
-            Quản lý Check-in / Check-out
-          </h1>
-          <p className="text-slate-500  font-medium">
-            Theo dõi khách nhận phòng và trả phòng tại một nơi.
-          </p>
-        </div>
-      </div>
+    <Suspense fallback={<Loading />}>
+      <CheckInOut />
+    </Suspense>
+  );
+}
 
-      {/* Tabs and Search Section */}
-      <div className="bg-white  rounded-2xl shadow-sm border border-slate-200  p-4 sticky top-4 z-10 backdrop-blur-xl bg-white/80 ">
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          <div className="flex p-1.5 bg-slate-100  rounded-2xl w-full md:w-auto border border-slate-200 ">
-            <button
-              onClick={() => setActiveTab("checkin")}
-              className={`flex-1 md:w-44 py-2.5 px-6 rounded-xl text-sm font-black transition-all duration-300 flex items-center justify-center gap-2 ${
-                activeTab === "checkin"
-                  ? "bg-white  text-slate-900  shadow-xl shadow-slate-200/50  ring-1 ring-slate-200/50"
-                  : "text-slate-500 hover:text-slate-700 "
-              }`}
-            >
-              <LogIn className={`w-4 h-4 ${activeTab === 'checkin' ? 'text-primary' : ''}`} />
-              NHẬN PHÒNG
-              {bookings.filter(b => b.status?.toLowerCase() === "confirmed").length > 0 && (
-                <span className="bg-primary text-white text-[10px] min-w-[20px] h-5 rounded-full flex items-center justify-center px-1 font-black">
-                  {bookings.filter(b => b.status?.toLowerCase() === "confirmed").length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab("checkout")}
-              className={`flex-1 md:w-44 py-2.5 px-6 rounded-xl text-sm font-black transition-all duration-300 flex items-center justify-center gap-2 ${
-                activeTab === "checkout"
-                  ? "bg-white  text-slate-900  shadow-xl shadow-slate-200/50  ring-1 ring-slate-200/50"
-                  : "text-slate-500 hover:text-slate-700 "
-              }`}
-            >
-              <LogOut className={`w-4 h-4 ${activeTab === 'checkout' ? 'text-emerald-500' : ''}`} />
-              TRẢ PHÒNG
-              {bookings.filter(b => b.status?.toLowerCase() === "checked_in").length > 0 && (
-                <span className="bg-emerald-500 text-white text-[10px] min-w-[20px] h-5 rounded-full flex items-center justify-center px-1 font-black">
-                  {bookings.filter(b => b.status?.toLowerCase() === "checked_in").length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab("history")}
-              className={`flex-1 md:w-44 py-2.5 px-6 rounded-xl text-sm font-black transition-all duration-300 flex items-center justify-center gap-2 ${
-                activeTab === "history"
-                  ? "bg-white  text-slate-900  shadow-xl shadow-slate-200/50  ring-1 ring-slate-200/50"
-                  : "text-slate-500 hover:text-slate-700 "
-              }`}
-            >
-              <Calendar className={`w-4 h-4 ${activeTab === 'history' ? 'text-amber-500' : ''}`} />
-              LỊCH SỬ
-            </button>
-          </div>
-
-          <div className="relative w-full md:w-96 group">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />
-            <input
-              type="text"
-              placeholder="Tìm theo phòng hoặc tên khách..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50  border border-slate-200  rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Bookings List */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {loading ? (
-          <div className="col-span-full py-24 flex flex-col items-center justify-center gap-6">
-            <div className="relative">
-              <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-              <Loader2 className="w-6 h-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
-            </div>
-            <p className="text-slate-500 font-semibold animate-pulse tracking-wide">
-              Đang đồng bộ dữ liệu đặt phòng...
-            </p>
-          </div>
-        ) : filteredBookings.length === 0 ? (
-          <div className="col-span-full py-24 bg-white/50  backdrop-blur-sm rounded-[2rem] border-2 border-dashed border-slate-200  flex flex-col items-center justify-center gap-6 text-center">
-            <div className="w-20 h-20 bg-slate-100  rounded-[1.5rem] flex items-center justify-center text-slate-400 rotate-3 group-hover:rotate-0 transition-transform duration-500">
-              <Calendar className="w-10 h-10" />
-            </div>
-            <div className="max-w-xs space-y-2">
-              <h3 className="text-xl font-bold text-slate-900 ">
-                Không có dữ liệu
-              </h3>
-              <p className="text-slate-500  text-sm leading-relaxed">
-                Hiện tại không có phòng nào trong danh mục {activeTab === "checkin" ? "chờ nhận phòng" : activeTab === "checkout" ? "chờ trả phòng" : "lịch sử"}
-              </p>
-            </div>
-          </div>
-        ) : (
-          filteredBookings.map((booking) => (
-            <div 
-              key={booking.id}
-              className="group relative bg-white  rounded-[2rem] border border-slate-200  shadow-sm hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 overflow-hidden flex flex-col"
-            >
-              <div className="p-8 flex-1 space-y-6 relative">
-                 {/* ID and Date Header */}
-                {/* Header: ID and Date */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="px-3 py-1.5 bg-slate-900  rounded-lg shadow-sm">
-                      <span className="text-[11px] font-black text-white  tracking-tighter">
-                        #{booking.id.toString().padStart(5, '0')}
-                      </span>
-                    </div>
-                    <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-bold text-[10px] uppercase tracking-wider ${
-                      booking.status?.toLowerCase() === 'confirmed' 
-                        ? 'bg-blue-50 border-blue-100 text-blue-600   '
-                        : booking.status?.toLowerCase() === 'checked_in'
-                        ? 'bg-emerald-50 border-emerald-100 text-emerald-600   '
-                        : 'bg-slate-50 border-slate-100 text-slate-600   '
-                    }`}>
-                      <div className={`w-1.5 h-1.5 rounded-full ${
-                        booking.status?.toLowerCase() === 'confirmed' ? 'bg-blue-500 animate-pulse' : 
-                        booking.status?.toLowerCase() === 'checked_in' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-                      }`} />
-                      {booking.status === 'confirmed' ? 'Chờ nhận phòng' : booking.status === 'checked_in' ? 'Đang lưu trú' : 'Hoàn thành'}
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col items-end gap-1">
-                    <div className="flex items-center gap-2 px-3 py-1 bg-slate-100  rounded-full text-[10px] font-bold text-slate-500  border border-slate-200 ">
-                      <Clock className="w-3 h-3 text-primary" />
-                      <span>Đã đặt lúc: {booking.createdAt ? format(new Date(booking.createdAt), "HH:mm, dd/MM", { locale: vi }) : "—"}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Main Content Info */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  {/* Guest Info */}
-                  <div className="space-y-5">
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Khách hàng</label>
-                       <div className="flex items-center gap-4">
-                          <div className="relative">
-                             <div className="w-12 h-12 bg-gradient-to-br from-slate-100 to-slate-200   rounded-2xl flex items-center justify-center text-slate-600  shadow-inner overflow-hidden border border-slate-200 ">
-                               {booking.userAvatar ? (
-                                 <img src={getImageUrl(booking.userAvatar) ?? undefined} alt={booking.userName} className="w-full h-full object-cover" />
-                               ) : (
-                                 <User className="w-6 h-6" />
-                               )}
-                             </div>
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-slate-900  text-lg leading-tight">
-                              {booking.userName || "Khách vãng lai"}
-                            </h4>
-                            <p className="text-xs font-medium text-slate-500">Mã đơn: #{booking.id}</p>
-                          </div>
-                       </div>
-                    </div>
-
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Phòng</label>
-                        <div className="p-4 bg-slate-50  rounded-2xl border border-slate-100  group-hover:border-primary/30 transition-all duration-300 shadow-sm group-hover:shadow-md">
-                           <h4 className="font-black text-slate-900  line-clamp-1">{booking.roomName}</h4>
-                           <div className="flex items-center gap-2 mt-1">
-                              <span className="px-2 py-0.5 bg-primary/10 text-primary text-[9px] font-black rounded uppercase">{booking.roomCode}</span>
-                           </div>
-                        </div>
-                    </div>
-                  </div>
-
-                  {/* Stay Details */}
-                  <div className="space-y-5">
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Thời gian</label>
-                       <div className="flex items-center justify-between gap-2">
-                          <div className="flex-1 text-center">
-                            <p className="text-xs font-black text-slate-900 ">
-                              {format(new Date(booking.checkIn), "dd MMM", { locale: vi })}
-                            </p>
-                            <p className="text-[10px] font-bold text-slate-500">Check-in</p>
-                          </div>
-                          <div className="flex flex-col items-center px-4">
-                             <div className="w-8 h-[2px] bg-slate-200  relative">
-                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-slate-300  rounded-full" />
-                             </div>
-                             <span className="text-[9px] font-black text-slate-400 mt-1 uppercase leading-none">{booking.nights} đêm</span>
-                          </div>
-                          <div className="flex-1 text-center">
-                            <p className="text-xs font-black text-slate-900 ">
-                              {format(new Date(booking.checkOut), "dd MMM", { locale: vi })}
-                            </p>
-                            <p className="text-[10px] font-bold text-slate-500">Check-out</p>
-                          </div>
-                       </div>
-                    </div>
-
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Thanh toán</label>
-                       <div className="flex items-center justify-between">
-                          <span className="text-2xl font-black text-slate-900  tracking-tight">
-                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(booking.totalPrice)}
-                          </span>
-                          <div className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-tight ${BOOKING_STATUS_CLASS[normalizeBookingStatus(booking.status)]}`}>
-                            {BOOKING_STATUS_LABEL[normalizeBookingStatus(booking.status)]}
-                          </div>
-                       </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Notes */}
-                {booking.note && (
-                  <div className="p-4 bg-amber-50  border border-amber-100  rounded-2xl flex gap-3 items-start animate-in fade-in slide-in-from-top-1">
-                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-800  leading-relaxed italic">
-                      “{booking.note}”
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Action Area */}
-              <div className="p-6 bg-slate-50  border-t border-slate-100  mt-auto">
-                {activeTab === "checkin" ? (
-                  <button
-                    disabled={processingId === booking.id}
-                    onClick={() => handleCheckIn(booking.id)}
-                    className="w-full h-14 bg-gradient-to-r from-slate-900 to-slate-800 hover:from-primary hover:to-indigo-600    text-white rounded-[1.25rem] font-black text-sm transition-all duration-300 shadow-xl shadow-slate-200  hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-3 disabled:opacity-50 disabled:translate-y-0 group/btn"
-                  >
-                    {processingId === booking.id ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <LogIn className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
-                    )}
-                    XÁC NHẬN CHECK-IN
-                  </button>
-                ) : activeTab === "checkout" ? (
-                  <button
-                    disabled={processingId === booking.id}
-                    onClick={() => handleCheckOut(booking.id)}
-                    style={{ backgroundColor: '#4f46e5' }}
-                    className="w-full h-14 hover:opacity-90 text-white rounded-xl font-bold text-sm transition-all duration-300 shadow-lg flex items-center justify-center gap-3 disabled:opacity-50"
-                  >
-                    {processingId === booking.id ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-5 h-5" />
-                    )}
-                    <span className="tracking-widest uppercase font-black">HOÀN TẤT & CHECK-OUT</span>
-                  </button>
-                ) : (
-                   <div className="w-full h-14 bg-slate-100  rounded-xl flex items-center justify-center gap-2 text-slate-500 font-bold text-sm border border-dashed border-slate-200 ">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                      GIAO DỊCH ĐÃ HOÀN TẤT
-                   </div>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+function Loading() {
+  return (
+    <div className="py-24 flex flex-col items-center justify-center gap-4">
+      <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      <p className="text-slate-500 font-semibold">Đang tải đơn đặt phòng...</p>
     </div>
   );
 }
 
+function CheckInOut() {
+  const urlQuery = useSearchParams().get("q") ?? "";
+  const today = useToday();
+
+  const [bookings, setBookings] = useState<Booking[] | null>(null);
+  const [search, setSearch] = useState(urlQuery);
+  // null = tự chọn: tab đầu tiên có kết quả khi tìm từ thanh tìm kiếm phía trên
+  const [pickedTab, setPickedTab] = useState<Tab | null>(null);
+  const [seenQuery, setSeenQuery] = useState(urlQuery);
+  if (urlQuery !== seenQuery) {
+    setSeenQuery(urlQuery);
+    setSearch(urlQuery);
+    setPickedTab(null);
+  }
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await BookingService.getPartnerBookings();
+      setBookings((data ?? []).map(b => ({ ...b, status: normalizeBookingStatus(b.status) })));
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Không tải được danh sách đặt phòng");
+      setBookings(prev => prev ?? []);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const matching = (bookings ?? []).filter(b => bookingMatches(b, search));
+  const byTab = Object.fromEntries(
+    TABS.map(t => [t.id, matching.filter(b => t.statuses.includes(b.status)).sort(SORT[t.id])]),
+  ) as Record<Tab, Booking[]>;
+
+  const autoTab: Tab = search.trim() ? TABS.find(t => byTab[t.id].length > 0)?.id ?? "checkin" : "checkin";
+  const tab = pickedTab ?? autoTab;
+  const list = byTab[tab];
+  const tabInfo = TABS.find(t => t.id === tab)!;
+
+  const run = async (b: Booking, action: (b: Booking) => Promise<boolean>) => {
+    setBusyId(b.id);
+    try {
+      if (await action(b)) await load();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const downloadInvoice = async (b: Booking) => {
+    setBusyId(b.id);
+    try {
+      await BookingService.downloadInvoice(b.id);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Không tải được hoá đơn");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-black tracking-tight text-slate-900">Check-in / Check-out</h1>
+        <p className="text-slate-500 mt-1">Khách sắp đến, đang ở, đơn chờ thanh toán và lịch sử ở cùng một nơi.</p>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col xl:flex-row gap-3 xl:items-center xl:justify-between">
+        <div className="grid grid-cols-2 sm:flex gap-1.5 p-1.5 bg-slate-100 rounded-2xl" role="tablist">
+          {TABS.map(t => {
+            const count = byTab[t.id].length;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPickedTab(t.id)}
+                className={`py-2 px-3 sm:px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                  active ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                <span className={`material-symbols-outlined text-[18px] ${active ? "text-primary" : ""}`}>{t.icon}</span>
+                {t.label}
+                {count > 0 && t.id !== "history" && (
+                  <span className={`${t.badge} text-white text-[11px] min-w-5 h-5 rounded-full flex items-center justify-center px-1.5 font-bold`}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full xl:w-80">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+          <input
+            type="search"
+            placeholder="Mã đơn, tên khách, số điện thoại, phòng..."
+            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm"
+            value={search}
+            onChange={e => {
+              setSearch(e.target.value);
+              setPickedTab(null);
+            }}
+          />
+        </div>
+      </div>
+
+      {bookings === null ? (
+        <Loading />
+      ) : list.length === 0 ? (
+        <div className="py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-3 text-center px-6">
+          <span className="material-symbols-outlined text-5xl text-slate-300">event_available</span>
+          <p className="font-bold text-slate-700">{search.trim() ? `Không tìm thấy đơn khớp “${search.trim()}”` : tabInfo.empty}</p>
+          {search.trim() && (
+            <button onClick={() => setSearch("")} className="text-sm font-bold text-primary hover:underline">Xoá tìm kiếm</button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          {list.map(b => (
+            <BookingCard
+              key={b.id}
+              booking={b}
+              tab={tab}
+              today={today}
+              busy={busyId === b.id}
+              onCheckIn={() => run(b, checkInBooking)}
+              onCheckOut={() => run(b, checkOutBooking)}
+              onCancel={() => run(b, x => cancelBooking(x, "Huỷ"))}
+              onInvoice={() => downloadInvoice(b)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BookingCard({
+  booking: b,
+  tab,
+  today,
+  busy,
+  onCheckIn,
+  onCheckOut,
+  onCancel,
+  onInvoice,
+}: {
+  booking: Booking;
+  tab: Tab;
+  today: string;
+  busy: boolean;
+  onCheckIn: () => void;
+  onCheckOut: () => void;
+  onCancel: () => void;
+  onInvoice: () => void;
+}) {
+  const status = normalizeBookingStatus(b.status);
+  const chip = tab === "checkin" ? checkInChip(b, today) : null;
+  const blocked = tab === "checkin" ? checkInBlockedReason(b, today) : null;
+  const avatar = getImageUrl(b.userAvatar);
+
+  return (
+    <article className="@container bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+      <div className="p-5 sm:p-6 flex-1 space-y-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold">#{b.id}</span>
+          <span className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${BOOKING_STATUS_CLASS[status]}`}>
+            {BOOKING_STATUS_LABEL[status]}
+          </span>
+          {chip && <span className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${chip.className}`}>{chip.label}</span>}
+          <span className="ml-auto text-xs text-slate-500">Đặt lúc {formatDateTime(b.createdAt)}</span>
+        </div>
+
+        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-5">
+          <div className="space-y-4 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 shrink-0 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center text-slate-400">
+                {avatar ? <img src={avatar} alt={b.userName} className="w-full h-full object-cover" /> : <span className="material-symbols-outlined">person</span>}
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 leading-tight truncate">{b.userName || "Khách"}</p>
+                {b.userPhone ? (
+                  <a href={`tel:${b.userPhone}`} className="text-sm text-primary font-semibold hover:underline">{b.userPhone}</a>
+                ) : (
+                  <p className="text-sm text-slate-400">Chưa có số điện thoại</p>
+                )}
+                {b.guestCount ? <p className="text-xs text-slate-500">{b.guestCount} khách</p> : null}
+              </div>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 min-w-0">
+              <p className="text-xs text-slate-500">Phòng</p>
+              <p className="font-bold text-slate-900 truncate">{b.roomName}</p>
+              <p className="text-xs text-slate-500">{b.roomCode}</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
+              <div>
+                <p className="text-xs text-slate-500">Nhận phòng</p>
+                <p className="font-bold text-slate-900">{formatDate(b.checkIn)}</p>
+                {b.checkInTime && <p className="text-xs text-slate-500">từ {b.checkInTime}</p>}
+              </div>
+              <span className="text-xs font-bold text-slate-400 px-2 py-1 rounded-full bg-slate-100">{b.nights} đêm</span>
+              <div>
+                <p className="text-xs text-slate-500">Trả phòng</p>
+                <p className="font-bold text-slate-900">{formatDate(b.checkOut)}</p>
+                {b.checkOutTime && <p className="text-xs text-slate-500">trước {b.checkOutTime}</p>}
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl border border-slate-100 space-y-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs text-slate-500">Khách trả</span>
+                <span className="font-bold text-slate-900">{formatVnd(b.totalPrice)}</span>
+              </div>
+              {b.partnerEarning != null && (
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs text-slate-500">Bạn nhận</span>
+                  <span className="text-lg font-black text-emerald-600">{formatVnd(b.partnerEarning)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {b.note && (
+          <div className="p-3 bg-amber-50 border border-amber-100 rounded-2xl flex gap-2 items-start">
+            <span className="material-symbols-outlined text-amber-500 text-[18px] mt-0.5">sticky_note_2</span>
+            <p className="text-sm text-amber-800">“{b.note}”</p>
+          </div>
+        )}
+      </div>
+
+      <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-100">
+        {tab === "checkin" && (
+          <div className="space-y-2">
+            <button
+              disabled={busy || !!blocked}
+              onClick={onCheckIn}
+              className="w-full h-12 bg-slate-900 hover:bg-primary text-white rounded-2xl font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:hover:bg-slate-900 disabled:cursor-not-allowed"
+            >
+              <span className={`material-symbols-outlined text-[20px] ${busy ? "animate-spin" : ""}`}>{busy ? "progress_activity" : "login"}</span>
+              Xác nhận check-in
+            </button>
+            {blocked && <p className="text-xs text-slate-500 text-center">{blocked}</p>}
+          </div>
+        )}
+
+        {tab === "checkout" && (
+          <button
+            disabled={busy}
+            onClick={onCheckOut}
+            className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-[20px] ${busy ? "animate-spin" : ""}`}>{busy ? "progress_activity" : "task_alt"}</span>
+            Hoàn tất &amp; check-out
+          </button>
+        )}
+
+        {tab === "pending" && (
+          <div className="flex flex-col @md:flex-row @md:items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <PaymentCountdown deadline={b.paymentDeadline} />
+              <p className="text-xs text-slate-500 mt-0.5">Đơn tự xác nhận khi khách chuyển khoản xong.</p>
+            </div>
+            <button
+              disabled={busy}
+              onClick={onCancel}
+              className="px-4 h-10 rounded-xl border border-red-200 text-red-600 text-sm font-bold hover:bg-red-50 disabled:opacity-50 shrink-0"
+            >
+              Huỷ đơn
+            </button>
+          </div>
+        )}
+
+        {tab === "history" && (
+          status === "completed" ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600">
+                <span className="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                Đã hoàn tất{b.partnerEarning != null ? ` · Bạn đã nhận ${formatVnd(b.partnerEarning)}` : ""}
+              </span>
+              <button
+                disabled={busy}
+                onClick={onInvoice}
+                className="inline-flex items-center gap-1 px-3 h-9 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:border-primary hover:text-primary disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[18px]">receipt_long</span>
+                Hoá đơn PDF
+              </button>
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500">
+              <span className="material-symbols-outlined text-red-400 text-[20px]">cancel</span>
+              Đơn đã huỷ
+            </span>
+          )
+        )}
+      </div>
+    </article>
+  );
+}

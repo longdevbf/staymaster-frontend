@@ -80,3 +80,11 @@ body {
 .active-nav {
   @apply bg-primary/10 text-primary border-r-4 border-primary;
 }
+
+/* Ẩn thanh cuộn ngang (dải ảnh, tab cuộn) nhưng vẫn cuộn được */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

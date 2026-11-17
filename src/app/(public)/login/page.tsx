@@ -1,105 +1,183 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
 import { AuthService } from "@/services/auth.service";
 import { ApiError } from "@/lib/api-client";
+import { usePublicSettings } from "@/lib/settings";
 
-export default function LoginRegistration() {
-  const [viewMode, setViewMode] = useState<'login' | 'register_c' | 'register_b'>('login');
-  
-  // Shared Form State — khi đăng nhập, ô này nhận email hoặc số điện thoại
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  
-  // Customer State
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  
-  // Business State
-  const [businessName, setBusinessName] = useState('');
-  
+type ViewMode = "login" | "register_c" | "register_b";
+
+/** ?mode=register → khách hàng, ?mode=register-partner → doanh nghiệp */
+function modeFromParam(value: string | null): ViewMode {
+  if (value === "register") return "register_c";
+  if (value === "register-partner") return "register_b";
+  return "login";
+}
+
+const MODE_PARAM: Record<ViewMode, string | null> = {
+  login: null,
+  register_c: "register",
+  register_b: "register-partner",
+};
+
+/** Chỉ quay lại đường dẫn trong chính trang web (bắt đầu bằng "/"), không nhận link sang site khác */
+function safeNext(value: string | null): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname === "/login") return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
+}
+
+function homeFor(role: string | undefined): string {
+  const r = role?.toLowerCase();
+  if (r === "customer") return "/discovery";
+  if (r === "admin") return "/admin/dashboard";
+  return "/business/dashboard";
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="flex-1 min-h-[60vh]" />}>
+      <LoginRegistration />
+    </Suspense>
+  );
+}
+
+function LoginRegistration() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewMode = modeFromParam(searchParams.get("mode"));
+  const nextParam = searchParams.get("next");
+  const settings = usePublicSettings();
+
+  // Ô này nhận email hoặc số điện thoại khi đăng nhập
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [businessName, setBusinessName] = useState("");
+
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [error, setError] = useState<{ text: string; locked: boolean } | null>(null);
+
+  const setViewMode = (mode: ViewMode) => {
+    setError(null);
+    const q = new URLSearchParams();
+    const m = MODE_PARAM[mode];
+    if (m) q.set("mode", m);
+    if (nextParam) q.set("next", nextParam);
+    const s = q.toString();
+    router.replace(s ? `/login?${s}` : "/login", { scroll: false });
+  };
+
+  const goAfterAuth = (role: string | undefined) => {
+    // Tải lại trang để thanh menu nhận người dùng mới
+    window.location.href = safeNext(nextParam) ?? homeFor(role);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
+    setError(null);
     setLoading(true);
 
     try {
-      if (viewMode === 'login') {
+      if (viewMode === "login") {
         const res = await AuthService.login({ email, password });
-        const userRole = res?.user?.role?.toLowerCase();
-        
-        if (userRole === 'customer') {
-          window.location.href = '/discovery';
-        } else if (userRole === 'admin') {
-          window.location.href = '/admin/dashboard';
-        } else {
-          window.location.href = '/business/dashboard';
-        }
-      } else if (viewMode === 'register_c') {
-        await AuthService.registerCustomer({ email, password, fullName, phone });
-        setViewMode('login'); // Redirect to login forms
-        alert("Đăng ký thành công! Vui lòng đăng nhập.");
-      } else if (viewMode === 'register_b') {
-        await AuthService.registerPartner({ email, password, fullName: businessName, phone });
-        setViewMode('login');
-        alert("Đăng ký doanh nghiệp thành công! Vui lòng đăng nhập.");
+        goAfterAuth(res?.user?.role);
+        return;
       }
-    } catch (error) {
-      setErrorMsg(error instanceof ApiError ? error.message : "Đã xảy ra lỗi");
+      const res = viewMode === "register_c"
+        ? await AuthService.registerCustomer({ email, password, fullName, phone })
+        : await AuthService.registerPartner({ email, password, fullName: businessName, phone });
+      if (res?.token) {
+        toast.success("Đăng ký thành công!");
+        goAfterAuth(res.user?.role ?? (viewMode === "register_c" ? "customer" : "partner"));
+        return;
+      }
+      toast.success("Đăng ký thành công! Vui lòng đăng nhập.");
+      setViewMode("login");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError({ text: err.message, locked: err.status === 403 });
+      } else {
+        setError({ text: "Đã xảy ra lỗi, vui lòng thử lại", locked: false });
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="flex-1 flex items-center justify-center p-6 sm:p-12">
-      <div className="w-full max-w-[520px] bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-8 border-b border-slate-200">
+    <main className="flex-1 flex items-center justify-center p-4 sm:p-12">
+      <div className="w-full max-w-[520px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="p-6 sm:p-8 border-b border-slate-200">
           <h1 className="text-3xl font-extrabold text-slate-900 mb-2">
-            {viewMode === 'login' ? 'Chào mừng quay lại' : 'Tham gia StayMaster'}
+            {viewMode === "login" ? "Chào mừng quay lại" : viewMode === "register_b" ? "Đăng ký làm chủ nhà" : "Tham gia StayMaster"}
           </h1>
           <p className="text-slate-500">
-            {viewMode === 'login' ? 'Đăng nhập để quản lý công việc của bạn.' : 'Trải nghiệm quản lý lưu trú liền mạch ngay hôm nay.'}
+            {viewMode === "login"
+              ? safeNextLabel(nextParam)
+              : viewMode === "register_b"
+                ? "Đăng phòng của bạn và nhận khách trên khắp Việt Nam."
+                : "Tạo tài khoản để đặt phòng, lưu phòng yêu thích và theo dõi chuyến đi."}
           </p>
         </div>
 
-        <div className="p-8">
-          {errorMsg && (
-            <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-lg text-sm font-semibold">
-              {errorMsg}
+        <div className="p-6 sm:p-8">
+          {error && (
+            <div className={`mb-6 p-4 rounded-xl text-sm font-semibold flex gap-3 ${error.locked ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`} role="alert">
+              <span className="material-symbols-outlined text-xl">{error.locked ? "lock" : "error"}</span>
+              <div className="space-y-1">
+                <p>{error.text}</p>
+                {error.locked && (
+                  <p className="font-medium">
+                    Hỗ trợ:{" "}
+                    <a href={`mailto:${settings.supportEmail}`} className="underline">{settings.supportEmail}</a>
+                    {settings.supportPhone && (
+                      <>
+                        {" · "}
+                        <a href={`tel:${settings.supportPhone.replace(/\s+/g, "")}`} className="underline">{settings.supportPhone}</a>
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
-          {viewMode !== 'login' && (
+          {viewMode !== "login" && (
             <div className="mb-8">
               <p className="text-sm font-bold text-slate-700 mb-4">Loại tài khoản</p>
               <div className="flex p-1 bg-slate-100 rounded-xl">
                 <label className="flex-1 cursor-pointer">
-                  <input 
-                    checked={viewMode === 'register_c'} 
-                    onChange={() => setViewMode('register_c')}
-                    className="hidden peer" 
-                    name="account_type" 
-                    type="radio" 
+                  <input
+                    checked={viewMode === "register_c"}
+                    onChange={() => setViewMode("register_c")}
+                    className="hidden peer"
+                    name="account_type"
+                    type="radio"
                   />
                   <div className="text-center py-2.5 rounded-lg text-sm font-semibold transition-all peer-checked:bg-white peer-checked:text-primary peer-checked:shadow-sm text-slate-500">
                     Khách hàng
                   </div>
                 </label>
                 <label className="flex-1 cursor-pointer">
-                  <input 
-                    checked={viewMode === 'register_b'}
-                    onChange={() => setViewMode('register_b')}
-                    className="hidden peer" 
-                    name="account_type" 
-                    type="radio" 
+                  <input
+                    checked={viewMode === "register_b"}
+                    onChange={() => setViewMode("register_b")}
+                    className="hidden peer"
+                    name="account_type"
+                    type="radio"
                   />
                   <div className="text-center py-2.5 rounded-lg text-sm font-semibold transition-all peer-checked:bg-white peer-checked:text-primary peer-checked:shadow-sm text-slate-500">
-                    Doanh nghiệp
+                    Chủ nhà / doanh nghiệp
                   </div>
                 </label>
               </div>
@@ -107,101 +185,116 @@ export default function LoginRegistration() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {(viewMode === 'register_c') && (
+            {viewMode === "register_c" && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">Họ và tên</label>
-                <input 
+                <label htmlFor="fullName" className="text-sm font-medium text-slate-700">Họ và tên</label>
+                <input
+                  id="fullName"
                   required
                   value={fullName}
                   onChange={e => setFullName(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                  placeholder="Nguyễn Văn A" 
-                  type="text" 
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  placeholder="Nguyễn Văn A"
+                  type="text"
+                  autoComplete="name"
                 />
               </div>
             )}
 
-            {(viewMode === 'register_b') && (
+            {viewMode === "register_b" && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">Tên doanh nghiệp</label>
-                <input 
+                <label htmlFor="businessName" className="text-sm font-medium text-slate-700">Tên cơ sở / doanh nghiệp</label>
+                <input
+                  id="businessName"
                   required
                   value={businessName}
                   onChange={e => setBusinessName(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                  placeholder="Khách sạn Hòa Bình" 
-                  type="text" 
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  placeholder="Khách sạn Hòa Bình"
+                  type="text"
+                  autoComplete="organization"
                 />
               </div>
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">
-                {viewMode === 'login' ? 'Email hoặc số điện thoại' : 'Địa chỉ Email'}
+              <label htmlFor="email" className="text-sm font-medium text-slate-700">
+                {viewMode === "login" ? "Email hoặc số điện thoại" : "Địa chỉ email"}
               </label>
-              <input 
+              <input
+                id="email"
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                placeholder={viewMode === 'login' ? 'name@example.com hoặc 0912 345 678' : 'name@example.com'}
-                type={viewMode === 'login' ? 'text' : 'email'}
-                autoComplete={viewMode === 'login' ? 'username' : 'email'}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                placeholder={viewMode === "login" ? "name@example.com hoặc 0912 345 678" : "name@example.com"}
+                type={viewMode === "login" ? "text" : "email"}
+                autoComplete={viewMode === "login" ? "username" : "email"}
               />
             </div>
 
-            {viewMode !== 'login' && (
+            {viewMode !== "login" && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">Số điện thoại</label>
-                <input 
+                <label htmlFor="phone" className="text-sm font-medium text-slate-700">Số điện thoại</label>
+                <input
+                  id="phone"
                   required
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                  placeholder="0912 345 678" 
-                  type="tel" 
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  placeholder="0912 345 678"
+                  type="tel"
+                  autoComplete="tel"
                 />
               </div>
             )}
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700">Mật khẩu</label>
-                {viewMode === 'login' && (
+                <label htmlFor="password" className="text-sm font-medium text-slate-700">Mật khẩu</label>
+                {viewMode === "login" && (
                   <Link href="/forgot-password" className="text-xs font-bold text-primary hover:underline">
                     Quên mật khẩu?
                   </Link>
                 )}
               </div>
-              <input 
+              <input
+                id="password"
                 required
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" 
-                placeholder="••••••••" 
-                type="password" 
-                minLength={viewMode === 'login' ? undefined : 6}
-                autoComplete={viewMode === 'login' ? 'current-password' : 'new-password'}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                placeholder="••••••••"
+                type="password"
+                minLength={viewMode === "login" ? undefined : 6}
+                autoComplete={viewMode === "login" ? "current-password" : "new-password"}
               />
+              {viewMode !== "login" && <p className="text-xs text-slate-500">Ít nhất 6 ký tự.</p>}
             </div>
 
-            <button 
+            <button
               disabled={loading}
               className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-lg transition-colors mt-4 disabled:opacity-50"
               type="submit"
             >
-              {loading ? 'Đang xử lý...' : (viewMode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản')}
+              {loading ? "Đang xử lý..." : viewMode === "login" ? "Đăng nhập" : "Tạo tài khoản"}
             </button>
           </form>
 
           <div className="mt-8 text-center border-t border-slate-100 pt-6">
-            {viewMode === 'login' ? (
+            {viewMode === "login" ? (
               <p className="text-slate-500 text-sm">
-                Bạn chưa có tài khoản? <span onClick={() => setViewMode('register_c')} className="text-primary font-bold hover:underline cursor-pointer">Đăng ký ngay</span>
+                Bạn chưa có tài khoản?{" "}
+                <button type="button" onClick={() => setViewMode("register_c")} className="text-primary font-bold hover:underline">
+                  Đăng ký ngay
+                </button>
               </p>
             ) : (
               <p className="text-slate-500 text-sm">
-                Bạn đã có tài khoản? <span onClick={() => setViewMode('login')} className="text-primary font-bold hover:underline cursor-pointer">Đăng nhập ngay</span>
+                Bạn đã có tài khoản?{" "}
+                <button type="button" onClick={() => setViewMode("login")} className="text-primary font-bold hover:underline">
+                  Đăng nhập ngay
+                </button>
               </p>
             )}
           </div>
@@ -209,4 +302,11 @@ export default function LoginRegistration() {
       </div>
     </main>
   );
+}
+
+/** Lời nhắc trên form đăng nhập: nói rõ khi khách được đưa tới từ trang đặt phòng */
+function safeNextLabel(next: string | null): string {
+  if (next?.startsWith("/booking") || next?.startsWith("/rooms/")) return "Đăng nhập để tiếp tục đặt phòng.";
+  if (next?.startsWith("/my-bookings")) return "Đăng nhập để xem đơn đặt phòng của bạn.";
+  return "Đăng nhập để tiếp tục.";
 }

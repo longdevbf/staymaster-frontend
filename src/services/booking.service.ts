@@ -1,5 +1,5 @@
 import { fetchClient, downloadFile } from '@/lib/api-client';
-import { Booking, CreateBookingRequest, OccupancyRate } from '@/types/api';
+import { Booking, CreateBookingRequest, OccupancyRate, PriceQuote, BookedRange } from '@/types/api';
 
 export const BookingService = {
   /**
@@ -67,10 +67,22 @@ export const BookingService = {
   /**
    * Cancel a booking
    */
-  async cancelBooking(id: number) {
+  async cancelBooking(id: number, reason?: string) {
     return fetchClient<Booking>(`/bookings/${id}/cancel`, {
       method: 'PUT',
+      body: reason ? JSON.stringify({ reason }) : undefined,
     });
+  },
+
+  /** Báo giá: tiền phòng (có giá cuối tuần) + phí dịch vụ + thuế. Ngày dạng YYYY-MM-DD. */
+  async quote(roomId: number, checkIn: string, checkOut: string) {
+    const params = new URLSearchParams({ checkIn, checkOut });
+    return fetchClient<PriceQuote>(`/rooms/${roomId}/quote?${params}`, { method: 'GET' });
+  },
+
+  /** Các khoảng ngày phòng đã kín (để làm mờ trên lịch) */
+  async bookedRanges(roomId: number) {
+    return fetchClient<BookedRange[]>(`/rooms/${roomId}/booked-ranges`, { method: 'GET' });
   },
 
   /**

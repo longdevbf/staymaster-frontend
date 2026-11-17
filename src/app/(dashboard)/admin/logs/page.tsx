@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { AuditService } from "@/services/audit.service";
 import type { AuditLogPage } from "@/types/api";
@@ -28,9 +29,23 @@ const ACTION_LABEL: Record<string, string> = {
   USER_DELETE: "Xoá người dùng",
   PAYOUT_REQUEST: "Yêu cầu rút tiền",
   PAYOUT_PROCESS: "Xử lý rút tiền",
+  LOGIN_LOCKED: "Đăng nhập khi bị khoá",
+  USER_LOCK: "Khoá tài khoản",
+  USER_UNLOCK: "Mở khoá tài khoản",
+  BOOKING_EXPIRE: "Tự huỷ đơn quá hạn",
+  BOOKING_REINSTATE: "Khôi phục đơn (tiền về trễ)",
+  PAYMENT_NEEDS_REFUND: "Cần hoàn tiền",
+  REVIEW_CREATE: "Viết đánh giá",
+  REVIEW_REPLY: "Trả lời đánh giá",
+  REVIEW_HIDE: "Ẩn đánh giá",
+  REVIEW_SHOW: "Hiện lại đánh giá",
+  ROOM_BLOCK: "Chặn ngày",
+  ROOM_UNBLOCK: "Bỏ chặn ngày",
+  SETTINGS_UPDATE: "Sửa cấu hình",
 };
 
-const WARN_ACTIONS = new Set(["LOGIN_FAILED", "USER_DELETE", "ROOM_DELETE", "PAYOUT_PROCESS"]);
+const WARN_ACTIONS = new Set(["LOGIN_FAILED", "LOGIN_LOCKED", "USER_DELETE", "USER_LOCK", "ROOM_DELETE", "PAYOUT_PROCESS",
+  "PAYMENT_NEEDS_REFUND", "REVIEW_HIDE", "SETTINGS_UPDATE"]);
 
 function pretty(json?: string | null) {
   if (!json) return null;
@@ -41,12 +56,21 @@ function pretty(json?: string | null) {
   }
 }
 
-/** Nhật ký thao tác (SRS 3f): ai làm gì, khi nào, trên bản ghi nào. */
+/** Nhật ký thao tác (SRS 3f): ai làm gì, khi nào, trên bản ghi nào. ?action=&search= mở sẵn bộ lọc. */
 export default function AdminAuditLogs() {
+  return (
+    <Suspense fallback={null}>
+      <AuditLogsInner />
+    </Suspense>
+  );
+}
+
+function AuditLogsInner() {
+  const params = useSearchParams();
   const [page, setPage] = useState(1);
-  const [action, setAction] = useState("");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+  const [action, setAction] = useState(params.get("action") ?? "");
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const [query, setQuery] = useState(params.get("search") ?? "");
   const [data, setData] = useState<AuditLogPage | null>(null);
 
   useEffect(() => {
@@ -60,7 +84,7 @@ export default function AdminAuditLogs() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="p-4 md:p-8 space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Nhật ký thao tác</h1>
         <p className="text-slate-500 mt-1">Ai đã làm gì trên hệ thống: đăng nhập, đặt phòng, duyệt phòng, rút tiền…</p>
@@ -74,6 +98,7 @@ export default function AdminAuditLogs() {
           aria-label="Lọc theo hành động"
         >
           <option value="">Tất cả hành động</option>
+          {action && !(data?.actions ?? []).includes(action) && <option value={action}>{ACTION_LABEL[action] ?? action}</option>}
           {(data?.actions ?? []).map(a => <option key={a} value={a}>{ACTION_LABEL[a] ?? a}</option>)}
         </select>
         <form onSubmit={e => { e.preventDefault(); setPage(1); setQuery(search.trim()); }} className="flex gap-2 flex-1">

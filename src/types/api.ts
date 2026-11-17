@@ -63,6 +63,14 @@ export interface Room {
   amenities?: Amenity[];
   latitude?: number | null;
   longitude?: number | null;
+  /** Giá đêm thứ Sáu, thứ Bảy; không có = như giá cơ bản */
+  weekendPrice?: number | null;
+  /** Lý do admin từ chối duyệt */
+  rejectReason?: string | null;
+  propertyReviewCount?: number | null;
+  /** "14:00" */
+  checkInTime?: string;
+  checkOutTime?: string;
 }
 
 /** Tiện ích phòng (bảng tien_ich). `icon` là khoá ngắn như "wifi", "ac"; xem lib/amenities.ts */
@@ -85,6 +93,8 @@ export interface CreateRoomRequest {
   propertyId: number;
   imageUrls?: string[];
   amenityIds?: number[];
+  /** Giá đêm thứ Sáu, thứ Bảy; 0 = bỏ */
+  weekendPrice?: number | null;
 }
 
 export interface UserProfile {
@@ -97,6 +107,7 @@ export interface UserProfile {
   avatar?: string;
   status: string;
   role: string;
+  lastActive?: string | null;
   createdAt: string;
 }
 
@@ -134,7 +145,27 @@ export interface Booking {
   note?: string;
   roomImage?: string;
   userAvatar?: string;
+  userPhone?: string;
+  userEmail?: string;
   createdAt?: string;
+  updatedAt?: string;
+  /** Tiền chủ nhà nhận khi khách trả phòng (tổng trừ phí dịch vụ) */
+  partnerEarning?: number;
+  /** Đơn chờ thanh toán: quá thời điểm này đơn tự huỷ */
+  paymentDeadline?: string | null;
+  propertyId?: number;
+  propertyName?: string;
+  propertyAddress?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  /** Giờ nhận / trả phòng của cơ sở, "14:00" */
+  checkInTime?: string;
+  checkOutTime?: string;
+  hostName?: string;
+  /** Chỉ có khi đơn đã xác nhận hoặc đang lưu trú */
+  hostPhone?: string;
+  reviewId?: number | null;
+  reviewStars?: number | null;
 }
 
 /** Trạng thái đơn do backend trả về (đã chuẩn hoá về chữ thường). */
@@ -191,6 +222,8 @@ export interface BusinessFinanceSummary {
 export interface AdminFinanceSummary {
   totalRevenue: number;
   totalPayouts: number;
+  /** Phí dịch vụ StayMaster thu từ các đơn đã hoàn tất */
+  platformFees?: number;
   totalBookings: number;
   totalUsers: number;
   totalProperties: number;
@@ -386,4 +419,165 @@ export interface AuditLogPage {
   pageSize: number;
   actions: string[];
   items: AuditLogEntry[];
+}
+
+
+// ── Đợt 1: báo giá, đánh giá, thông báo, cấu hình, công cụ chủ nhà / admin ──
+
+export interface PriceQuote {
+  nights: number;
+  weekendNights: number;
+  basePrice: number;
+  weekendPrice?: number | null;
+  subtotal: number;
+  serviceFeeRate: number;
+  serviceFee: number;
+  taxRate: number;
+  tax: number;
+  total: number;
+  paymentHoldMinutes: number;
+}
+
+/** Khoảng ngày phòng đã kín: [from, to) theo đêm; kind = booked | blocked */
+export interface BookedRange {
+  from: string;
+  to: string;
+  kind: "booked" | "blocked";
+}
+
+export interface Review {
+  id: number;
+  roomId: number;
+  roomName: string;
+  propertyName: string;
+  city?: string;
+  userId: number;
+  userName: string;
+  userAvatar?: string;
+  stars: number;
+  comment?: string;
+  createdAt?: string;
+  bookingId?: number;
+  nights?: number;
+  /** Chủ nhà trả lời công khai */
+  reply?: string;
+  replyAt?: string;
+  isHidden: boolean;
+  hiddenReason?: string;
+}
+
+export interface RoomReviews {
+  roomId: number;
+  average?: number | null;
+  count: number;
+  /** distribution[0] = số đánh giá 1 sao ... distribution[4] = 5 sao */
+  distribution: number[];
+  propertyAverage?: number | null;
+  propertyCount: number;
+  page: number;
+  pageSize: number;
+  items: Review[];
+}
+
+export interface PagedReviews {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: Review[];
+}
+
+export interface AppNotification {
+  id: number;
+  title: string;
+  content?: string;
+  /** booking | inbox | payout | room | review | system */
+  type?: string;
+  /** Đường dẫn trong app; "chat:<id>" = mở cuộc trò chuyện trong khung chat */
+  link?: string;
+  isRead: boolean;
+  createdAt?: string;
+}
+
+export interface NotificationList {
+  unread: number;
+  items: AppNotification[];
+}
+
+export interface PublicSettings {
+  serviceFeeRate: number;
+  taxRate: number;
+  paymentHoldMinutes: number;
+  supportEmail: string;
+  supportPhone: string;
+}
+
+export interface AdminSettings {
+  serviceFeePercent: number;
+  taxPercent: number;
+  paymentHoldMinutes: number;
+  supportEmail: string;
+  supportPhone: string;
+}
+
+export interface AdminTodo {
+  pendingRooms: number;
+  pendingPayouts: number;
+  pendingPayoutAmount: number;
+  waitingSupport: number;
+  suspiciousLogins: { account: string; attempts: number }[];
+  refundsToCheck: number;
+  lowReviewsThisWeek: number;
+}
+
+export interface AdminBookingPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: Record<string, number>;
+  totalValue: number;
+  items: Booking[];
+}
+
+export interface PartnerRevenueReport {
+  from: string;
+  totalEarning: number;
+  totalGuestPaid: number;
+  totalPlatformFee: number;
+  totalBookings: number;
+  cancelledBookings: number;
+  averageNightly: number;
+  monthly: { month: string; earning: number; bookings: number; nights: number; occupancy: number }[];
+  byRoom: { roomId: number; roomName: string; earning: number; bookings: number; nights: number }[];
+}
+
+export interface CalendarBooking {
+  id: number;
+  checkIn: string;
+  checkOut: string;
+  status: BookingStatus;
+  guestName: string;
+  guestCount: number;
+}
+
+export interface CalendarBlock {
+  id: number;
+  from: string;
+  to: string;
+  reason?: string;
+}
+
+export interface PartnerCalendar {
+  from: string;
+  days: number;
+  rooms: {
+    id: number;
+    name: string;
+    roomCode: string;
+    status?: string;
+    isApproved?: boolean;
+    basePrice: number;
+    weekendPrice?: number | null;
+    bookings: CalendarBooking[];
+    blocks: CalendarBlock[];
+  }[];
 }

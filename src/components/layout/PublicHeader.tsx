@@ -6,6 +6,7 @@ import { roleLabel } from "@/lib/roles";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 export function PublicHeader() {
   const pathname = usePathname();
@@ -25,9 +26,9 @@ export function PublicHeader() {
 
   const navLinks = [
     { name: "Khám phá", href: "/discovery" },
-    { name: "Tính năng", href: "/#features" },
-    { name: "Giải pháp", href: "/#solutions" },
-    { name: "Bảng giá", href: "/#pricing" },
+    { name: "Câu hỏi thường gặp", href: "/cau-hoi-thuong-gap" },
+    { name: "Liên hệ", href: "/lien-he" },
+    ...(!user || user.role?.toLowerCase() === "customer" ? [{ name: "Trở thành chủ nhà", href: "/login?mode=register-partner" }] : []),
   ];
 
   return (
@@ -65,6 +66,8 @@ export function PublicHeader() {
                   <span className="text-sm font-bold">Trang quản lý</span>
                 </Link>
               )}
+
+              <NotificationBell />
 
               {/* Avatar Dropdown */}
               <div className="relative" ref={dropdownRef}>
@@ -106,6 +109,15 @@ export function PublicHeader() {
                       <span>Đơn đặt phòng của tôi</span>
                     </Link>
 
+                    <Link 
+                      href="/profile?tab=favorites"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-lg opacity-70">favorite</span>
+                      <span>Phòng đã lưu</span>
+                    </Link>
+
                     <div className="my-1 border-t border-slate-100"></div>
 
                     <button 
@@ -131,7 +143,7 @@ export function PublicHeader() {
                 Đăng nhập
               </Link>
               <Link
-                href="/login"
+                href="/login?mode=register"
                 className="flex px-6 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all"
               >
                 Đăng ký
