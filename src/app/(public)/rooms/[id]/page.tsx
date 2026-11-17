@@ -85,7 +85,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
   };
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="animate-spin h-12 w-12 border-4 border-primary border-t-transparent rounded-full"></div></div>;
-  if (!room) return <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-500 font-bold"><span className="material-symbols-outlined text-6xl mb-4">error</span>Room not found!</div>;
+  if (!room) return <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-500 font-bold"><span className="material-symbols-outlined text-6xl mb-4">error</span>Không tìm thấy phòng.</div>;
 
   const totalNights = bookingData.checkIn && bookingData.checkOut 
     ? Math.ceil((new Date(bookingData.checkOut).getTime() - new Date(bookingData.checkIn).getTime()) / (1000 * 60 * 60 * 24))
@@ -136,7 +136,7 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
                 <img 
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 bg-slate-200" 
                   src={getImageUrl(dbUrl) || fallbackUrl} 
-                  alt={`Gallery ${i}`} 
+                  alt={`Ảnh phòng ${i + 1}`} 
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = fallbackUrl;
                   }}

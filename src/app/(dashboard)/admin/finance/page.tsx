@@ -80,7 +80,7 @@ export default function AdminFinanceOverview() {
       const { url } = await UploadService.uploadImage(uploadFile);
       setProcessForm(prev => ({ ...prev, proofImageUrl: url }));
     } catch {
-      alert("Upload failed. Please try again.");
+      alert("Tải ảnh lên thất bại. Vui lòng thử lại.");
     } finally {
       setIsUploading(false);
     }
@@ -100,7 +100,7 @@ export default function AdminFinanceOverview() {
       fetchAllPayouts();
       fetchSummary();
     } catch {
-      alert("Failed to process payout.");
+      alert("Xử lý yêu cầu rút tiền thất bại.");
     } finally {
       setIsProcessing(false);
     }
@@ -109,11 +109,11 @@ export default function AdminFinanceOverview() {
   const getPayoutStatusBadge = (status: string) => {
     switch (status?.toLowerCase()) {
       case 'paid':
-        return <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold uppercase">Paid</span>;
+        return <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold uppercase">Đã chuyển tiền</span>;
       case 'pending':
-        return <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded text-[10px] font-bold uppercase">Pending</span>;
+        return <span className="px-2 py-1 bg-amber-100 text-amber-700 rounded text-[10px] font-bold uppercase">Chờ xử lý</span>;
       case 'rejected':
-        return <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded text-[10px] font-bold uppercase">Rejected</span>;
+        return <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded text-[10px] font-bold uppercase">Bị từ chối</span>;
       default:
         return <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[10px] font-bold uppercase">{status}</span>;
     }
@@ -127,11 +127,8 @@ export default function AdminFinanceOverview() {
             <div className="p-2 bg-primary/10 rounded-lg text-primary">
               <span className="material-symbols-outlined">account_balance_wallet</span>
             </div>
-            <span className="text-emerald-600 text-xs font-bold flex items-center bg-emerald-50 px-2 py-1 rounded-full">
-              <span className="material-symbols-outlined text-xs mr-1">trending_up</span>+0%
-            </span>
           </div>
-          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Total Payouts (Paid)</p>
+          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Đã chuyển cho đối tác</p>
           <p className="text-2xl font-extrabold text-on-surface">{(summary?.totalPayouts || 0).toLocaleString("vi-VN")} VND</p>
         </div>
         <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50">
@@ -139,11 +136,8 @@ export default function AdminFinanceOverview() {
             <div className="p-2 bg-primary/10 rounded-lg text-primary">
               <span className="material-symbols-outlined">monetization_on</span>
             </div>
-            <span className="text-emerald-600 text-xs font-bold flex items-center bg-emerald-50 px-2 py-1 rounded-full">
-              <span className="material-symbols-outlined text-xs mr-1">trending_up</span>+0%
-            </span>
           </div>
-          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Net Revenue (Gross)</p>
+          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Tổng doanh thu</p>
           <p className="text-2xl font-extrabold text-on-surface">{(summary?.totalRevenue || 0).toLocaleString("vi-VN")} VND</p>
         </div>
         <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50">
@@ -151,11 +145,8 @@ export default function AdminFinanceOverview() {
             <div className="p-2 bg-primary/10 rounded-lg text-primary">
               <span className="material-symbols-outlined">receipt_long</span>
             </div>
-            <span className="text-amber-600 text-xs font-bold flex items-center bg-amber-50 px-2 py-1 rounded-full">
-              <span className="material-symbols-outlined text-xs mr-1">trending_flat</span>0%
-            </span>
           </div>
-          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Total Bookings</p>
+          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Tổng đơn đặt phòng</p>
           <p className="text-2xl font-extrabold text-on-surface">{summary?.totalBookings || 0}</p>
         </div>
         <div className="bg-surface p-6 rounded-xl shadow-sm border border-outline-variant/50">
@@ -163,11 +154,8 @@ export default function AdminFinanceOverview() {
             <div className="p-2 bg-primary/10 rounded-lg text-primary">
               <span className="material-symbols-outlined">person</span>
             </div>
-            <span className="text-blue-600 text-xs font-bold flex items-center bg-blue-50 px-2 py-1 rounded-full">
-              <span className="material-symbols-outlined text-xs mr-1">trending_up</span>+0%
-            </span>
           </div>
-          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Total Users</p>
+          <p className="text-on-surface-variant text-xs font-bold uppercase tracking-wider mb-1">Tổng người dùng</p>
           <p className="text-2xl font-extrabold text-on-surface">{summary?.totalUsers || 0}</p>
         </div>
       </div>
@@ -176,12 +164,12 @@ export default function AdminFinanceOverview() {
       <section className="bg-surface rounded-xl shadow-sm border border-outline-variant/50 overflow-hidden mb-8">
         <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
           <div>
-            <h3 className="text-lg font-bold text-on-surface tracking-tight">Partner Payout Requests</h3>
-            <p className="text-xs text-on-surface-variant">Review and process withdrawal requests from hotel partners.</p>
+            <h3 className="text-lg font-bold text-on-surface tracking-tight">Yêu cầu rút tiền của đối tác</h3>
+            <p className="text-xs text-on-surface-variant">Kiểm tra và xử lý yêu cầu rút tiền của các đối tác.</p>
           </div>
           <div className="flex gap-2">
             <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">
-              {payouts.filter(p => p.status === 'pending').length} Action Required
+              {payouts.filter(p => p.status === 'pending').length} cần xử lý
             </span>
           </div>
         </div>
@@ -189,25 +177,25 @@ export default function AdminFinanceOverview() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 text-on-surface-variant text-[10px] uppercase tracking-widest font-extrabold">
-                <th className="px-6 py-4">Request Info</th>
-                <th className="px-6 py-4">Partner / Property</th>
-                <th className="px-6 py-4">Amount</th>
-                <th className="px-6 py-4">Bank Details</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">Yêu cầu</th>
+                <th className="px-6 py-4">Đối tác</th>
+                <th className="px-6 py-4">Số tiền</th>
+                <th className="px-6 py-4">Tài khoản ngân hàng</th>
+                <th className="px-6 py-4">Trạng thái</th>
+                <th className="px-6 py-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {isLoading ? (
-                <tr><td colSpan={6} className="px-6 py-8 text-center text-slate-500 font-medium">Loading payout requests...</td></tr>
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-slate-500 font-medium">Đang tải yêu cầu rút tiền...</td></tr>
               ) : payouts.length === 0 ? (
-                <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-medium">No payout requests found.</td></tr>
+                <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-medium">Chưa có yêu cầu rút tiền.</td></tr>
               ) : (
                 [...payouts].sort((a, b) => Number(a.status !== 'pending') - Number(b.status !== 'pending')).map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="text-xs font-bold text-on-surface">#{p.id.toString().padStart(6, '0')}</div>
-                      <div className="text-[10px] text-on-surface-variant">{format(new Date(p.createdAt), "MMM dd, yyyy HH:mm")}</div>
+                      <div className="text-[10px] text-on-surface-variant">{format(new Date(p.createdAt), "dd/MM/yyyy HH:mm")}</div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="font-bold text-on-surface">{p.businessName}</div>
@@ -231,17 +219,17 @@ export default function AdminFinanceOverview() {
                           }}
                           className="px-4 py-1.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary/90 transition-all shadow-sm"
                         >
-                          Process Payment
+                          Xử lý
                         </button>
                       ) : p.proofImageUrl ? (
                         <button 
                           onClick={() => setPreviewImage(p.proofImageUrl || null)}
                           className="inline-flex items-center gap-1 text-primary hover:underline text-xs font-bold"
                         >
-                          View Proof
+                          Xem chứng từ
                         </button>
                       ) : (
-                        <span className="text-slate-400 text-xs">Processed</span>
+                        <span className="text-slate-400 text-xs">Đã xử lý</span>
                       )}
                     </td>
                   </tr>
@@ -311,8 +299,8 @@ export default function AdminFinanceOverview() {
           <div className="bg-white  w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="p-6 border-b border-slate-100  flex justify-between items-center">
               <div>
-                <h3 className="text-xl font-black text-slate-900  tracking-tight">Process Payout Request</h3>
-                <p className="text-xs text-slate-500">Processing payment for {selectedPayout.businessName}</p>
+                <h3 className="text-xl font-black text-slate-900  tracking-tight">Xử lý yêu cầu rút tiền</h3>
+                <p className="text-xs text-slate-500">Chuyển tiền cho {selectedPayout.businessName}</p>
               </div>
               <button onClick={() => setIsProcessModalOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
                 <span className="material-symbols-outlined">close</span>
@@ -323,15 +311,15 @@ export default function AdminFinanceOverview() {
               <div className="p-4 bg-slate-50  rounded-xl border border-slate-200 ">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">Partner</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">Đối tác</p>
                     <p className="text-sm font-bold text-on-surface">{selectedPayout.businessName}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">Amount</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">Số tiền</p>
                     <p className="text-sm font-bold text-primary">{selectedPayout.amount.toLocaleString("vi-VN")} VND</p>
                   </div>
                   <div className="col-span-2 pt-2 border-t border-slate-200  mt-2">
-                    <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">Bank Information</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">Tài khoản ngân hàng</p>
                     <p className="text-xs font-medium text-on-surface">
                       {selectedPayout.bankName} - {selectedPayout.accountNumber}<br/>
                       <span className="font-bold">{selectedPayout.accountHolder}</span>
@@ -342,23 +330,23 @@ export default function AdminFinanceOverview() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Action</label>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Xử lý</label>
                   <select 
                     value={processForm.status}
                     onChange={(e) => setProcessForm({...processForm, status: e.target.value as ProcessPayoutRequest['status']})}
                     className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="paid">Approve & Mark as Paid</option>
-                    <option value="rejected">Reject Request</option>
+                    <option value="paid">Duyệt và đánh dấu đã chuyển tiền</option>
+                    <option value="rejected">Từ chối yêu cầu</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Transaction ID</label>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Mã giao dịch</label>
                   <input 
                     type="text"
                     value={processForm.transactionId}
                     onChange={(e) => setProcessForm({...processForm, transactionId: e.target.value})}
-                    placeholder="e.g. EBK10293848"
+                    placeholder="VD: EBK10293848"
                     className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20"
                     required={processForm.status === 'paid'}
                   />
@@ -366,7 +354,7 @@ export default function AdminFinanceOverview() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Payment Proof (Screenshot)</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Ảnh chứng từ chuyển khoản</label>
                 <div className="flex gap-3">
                   <input 
                     type="file"
@@ -380,26 +368,26 @@ export default function AdminFinanceOverview() {
                       disabled={isUploading}
                       className="px-4 py-1 bg-slate-900 text-white rounded-full text-[10px] font-bold disabled:opacity-50"
                     >
-                      {isUploading ? "Uploading..." : "Upload Now"}
+                      {isUploading ? "Đang tải lên..." : "Tải lên"}
                     </button>
                   )}
                 </div>
                 {processForm.proofImageUrl && (
                   <div className="mt-2 flex items-center gap-2 text-emerald-600 text-xs font-bold">
                     <span className="material-symbols-outlined text-sm">check_circle</span>
-                    File uploaded successfully
+                    Đã tải ảnh lên
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Internal Notes</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Ghi chú</label>
                 <textarea 
                   rows={2}
                   value={processForm.adminNote}
                   onChange={(e) => setProcessForm({...processForm, adminNote: e.target.value})}
                   className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20"
-                  placeholder="Optional notes for partner or admin..."
+                  placeholder="Ghi chú cho đối tác hoặc nội bộ (không bắt buộc)..."
                 />
               </div>
 
@@ -409,7 +397,7 @@ export default function AdminFinanceOverview() {
                   onClick={() => setIsProcessModalOpen(false)}
                   className="flex-1 px-4 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 transition-all"
                 >
-                  Cancel
+                  Hủy
                 </button>
                 <button 
                   type="submit"
@@ -421,7 +409,7 @@ export default function AdminFinanceOverview() {
                   ) : (
                     <span className="material-symbols-outlined text-[18px]">payments</span>
                   )}
-                  {processForm.status === 'paid' ? 'Confirm Payout' : 'Reject Request'}
+                  {processForm.status === 'paid' ? 'Xác nhận đã chuyển tiền' : 'Từ chối yêu cầu'}
                 </button>
               </div>
             </form>
@@ -441,18 +429,18 @@ export default function AdminFinanceOverview() {
               onClick={() => setPreviewImage(null)}
             >
               <span className="material-symbols-outlined">close</span>
-              Close Preview
+              Đóng
             </button>
             <div className="bg-white p-1 rounded-2xl shadow-2xl">
               <img 
                 src={getImageUrl(previewImage) || ""} 
-                alt="Payment Proof" 
+                alt="Chứng từ chuyển khoản" 
                 className="max-h-[88vh] w-auto rounded-xl object-contain shadow-lg"
                 onClick={(e) => e.stopPropagation()} 
               />
             </div>
             <div className="mt-4 px-8 py-2.5 bg-slate-900 text-white rounded-full border border-white/20 text-sm font-black shadow-2xl ring-2 ring-white/20">
-              Admin Verification Mode
+              Chứng từ chuyển khoản
             </div>
           </div>
         </div>

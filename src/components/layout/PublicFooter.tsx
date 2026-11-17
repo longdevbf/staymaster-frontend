@@ -34,7 +34,7 @@ export function PublicFooter() {
           </div>
 
           <div>
-            <h4 className="font-bold text-sm uppercase tracking-wider text-slate-900 mb-6">Hố trợ</h4>
+            <h4 className="font-bold text-sm uppercase tracking-wider text-slate-900 mb-6">Hỗ trợ</h4>
             <ul className="flex flex-col gap-4 text-sm">
               <li><Link className="text-slate-500 hover:text-primary transition-colors" href="#">Trung tâm trợ giúp</Link></li>
               <li><Link className="text-slate-500 hover:text-primary transition-colors" href="#">An toàn & Bảo mật</Link></li>
@@ -64,7 +64,7 @@ export function PublicFooter() {
           <div className="flex gap-8">
             <Link className="text-slate-400 hover:text-slate-600 transition-colors" href="#">Quyền riêng tư</Link>
             <Link className="text-slate-400 hover:text-slate-600 transition-colors" href="#">Điều khoản</Link>
-            <Link className="text-slate-400 hover:text-slate-600 transition-colors" href="#">Sitemap</Link>
+            <Link className="text-slate-400 hover:text-slate-600 transition-colors" href="#">Sơ đồ trang</Link>
           </div>
         </div>
       </div>

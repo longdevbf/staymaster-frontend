@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BookingService } from "@/services/booking.service";
 import type { Booking } from "@/types/api";
+import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } from "@/lib/booking-status";
 import { toast } from "react-hot-toast";
 import { 
   Calendar, CheckCircle2, LogIn, LogOut, Search, User, 
@@ -50,15 +51,15 @@ export default function CheckInOutPage() {
   };
 
   const handleCheckOut = async (id: number) => {
-    if (!confirm("Bạn có chắc chắn muốn hoàn thành booking và checkout cho khách hàng này?")) return;
+    if (!confirm("Check-out và hoàn tất đơn đặt phòng cho khách này?")) return;
     
     try {
       setProcessingId(id);
       await BookingService.complete(id);
-      toast.success("Checkout thành công! Tiền đã được cộng vào số dư của bạn.");
+      toast.success("Check-out thành công! Tiền đã được cộng vào số dư của bạn.");
       fetchBookings();
     } catch {
-      toast.error("Lỗi khi checkout");
+      toast.error("Lỗi khi check-out");
     } finally {
       setProcessingId(null);
     }
@@ -85,10 +86,10 @@ export default function CheckInOutPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight text-slate-900  flex items-center gap-3">
-            Check-in/Out Management
+            Quản lý Check-in / Check-out
           </h1>
           <p className="text-slate-500  font-medium">
-            Manage your guest arrivals and departures in one place.
+            Theo dõi khách nhận phòng và trả phòng tại một nơi.
           </p>
         </div>
       </div>
@@ -146,7 +147,7 @@ export default function CheckInOutPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-primary transition-colors" />
             <input
               type="text"
-              placeholder="Search by room or guest name..."
+              placeholder="Tìm theo phòng hoặc tên khách..."
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50  border border-slate-200  rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -208,7 +209,7 @@ export default function CheckInOutPage() {
                         booking.status?.toLowerCase() === 'confirmed' ? 'bg-blue-500 animate-pulse' : 
                         booking.status?.toLowerCase() === 'checked_in' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
                       }`} />
-                      {booking.status === 'confirmed' ? 'Chờ nhận phòng' : booking.status === 'checked_in' ? 'Đang lưu trú' : 'Đã hoàn tất'}
+                      {booking.status === 'confirmed' ? 'Chờ nhận phòng' : booking.status === 'checked_in' ? 'Đang lưu trú' : 'Hoàn thành'}
                     </div>
                   </div>
                   
@@ -235,13 +236,12 @@ export default function CheckInOutPage() {
                                  <User className="w-6 h-6" />
                                )}
                              </div>
-                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white  rounded-full" />
                           </div>
                           <div>
                             <h4 className="font-bold text-slate-900  text-lg leading-tight">
                               {booking.userName || "Khách vãng lai"}
                             </h4>
-                            <p className="text-xs font-medium text-slate-500">Mã: ST-{booking.id + 1000}</p>
+                            <p className="text-xs font-medium text-slate-500">Mã đơn: #{booking.id}</p>
                           </div>
                        </div>
                     </div>
@@ -252,7 +252,6 @@ export default function CheckInOutPage() {
                            <h4 className="font-black text-slate-900  line-clamp-1">{booking.roomName}</h4>
                            <div className="flex items-center gap-2 mt-1">
                               <span className="px-2 py-0.5 bg-primary/10 text-primary text-[9px] font-black rounded uppercase">{booking.roomCode}</span>
-                              <span className="text-[10px] text-slate-500 font-bold italic">Phòng tiêu chuẩn</span>
                            </div>
                         </div>
                     </div>
@@ -290,8 +289,8 @@ export default function CheckInOutPage() {
                           <span className="text-2xl font-black text-slate-900  tracking-tight">
                             {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(booking.totalPrice)}
                           </span>
-                          <div className="px-2 py-1 bg-green-500/10 text-green-600 rounded-lg text-[10px] font-black uppercase tracking-tight">
-                            Đã thanh toán
+                          <div className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-tight ${BOOKING_STATUS_CLASS[normalizeBookingStatus(booking.status)]}`}>
+                            {BOOKING_STATUS_LABEL[normalizeBookingStatus(booking.status)]}
                           </div>
                        </div>
                     </div>

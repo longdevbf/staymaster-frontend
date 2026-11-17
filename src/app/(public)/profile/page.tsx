@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { roleLabel } from "@/lib/roles";
 import { errorMessage } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
 import { useAuth } from "@/hooks/useAuth";
@@ -67,10 +68,10 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       await UserService.updateProfile(formData);
-      alert("Profile updated successfully!");
+      alert("Đã cập nhật hồ sơ.");
       loadProfile();
     } catch (error) {
-      alert(errorMessage(error, "Failed to update profile"));
+      alert(errorMessage(error, "Không cập nhật được hồ sơ"));
     } finally {
       setSaving(false);
     }
@@ -79,35 +80,35 @@ export default function ProfilePage() {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passFormData.newPassword !== passFormData.confirmPassword) {
-      alert("New passwords do not match.");
+      alert("Mật khẩu mới nhập lại không khớp.");
       return;
     }
 
     setSaving(true);
     try {
       await AuthService.changePassword(passFormData);
-      alert("Password changed successfully!");
+      alert("Đã đổi mật khẩu.");
       setPassFormData({
         currentPassword: "",
         newPassword: "",
         confirmPassword: ""
       });
     } catch (error) {
-      alert(errorMessage(error, "Failed to change password"));
+      alert(errorMessage(error, "Không đổi được mật khẩu"));
     } finally {
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <div className="flex justify-center py-20 text-slate-500">Loading your profile...</div>;
+    return <div className="flex justify-center py-20 text-slate-500">Đang tải hồ sơ...</div>;
   }
 
   if (!user) {
     return <div className="flex justify-center p-20 flex-col items-center gap-4">
       <span className="material-symbols-outlined text-4xl text-slate-300">account_circle</span>
-      <p className="text-slate-500 font-medium">Please log in to view your profile.</p>
-      <a href="/login" className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all font-bold">Log In</a>
+      <p className="text-slate-500 font-medium">Vui lòng đăng nhập để xem hồ sơ.</p>
+      <a href="/login" className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all font-bold">Đăng nhập</a>
     </div>;
   }
 
@@ -120,7 +121,7 @@ export default function ProfilePage() {
           <div className="h-32 bg-gradient-to-r from-primary to-blue-600 relative">
             <div className="absolute -bottom-12 left-8 h-24 w-24 bg-white rounded-full border-4 border-white overflow-hidden flex justify-center items-center font-bold text-3xl">
               {user.avatar ?
-                <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" /> :
+                <img src={user.avatar} alt="Ảnh đại diện" className="w-full h-full object-cover" /> :
                 (user.fullName || "?").charAt(0).toUpperCase()}
             </div>
           </div>
@@ -134,19 +135,19 @@ export default function ProfilePage() {
               <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide
                 ${user.role === 'admin' ? 'bg-purple-100 text-purple-700' :
                   user.role === 'partner' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
-                {user.role}
+                {roleLabel(user.role)}
               </span>
             </div>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-          <h2 className="text-xl font-bold mb-6 text-slate-900">Edit Profile Details</h2>
+          <h2 className="text-xl font-bold mb-6 text-slate-900">Chỉnh sửa hồ sơ</h2>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Full Name</label>
+                <label className="text-sm font-semibold text-slate-700">Họ và tên</label>
                 <input
                   required
                   type="text"
@@ -157,7 +158,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Phone Number</label>
+                <label className="text-sm font-semibold text-slate-700">Số điện thoại</label>
                 <input
                   type="tel"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -167,7 +168,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Identity Card (CCCD)</label>
+                <label className="text-sm font-semibold text-slate-700">Số CCCD</label>
                 <input
                   type="text"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -177,7 +178,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Avatar URL</label>
+                <label className="text-sm font-semibold text-slate-700">Đường dẫn ảnh đại diện</label>
                 <input
                   type="text"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -189,7 +190,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">Address</label>
+              <label className="text-sm font-semibold text-slate-700">Địa chỉ</label>
               <textarea
                 rows={3}
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -205,7 +206,7 @@ export default function ProfilePage() {
                 className="px-6 py-3 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center gap-2"
               >
                 {saving && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
-                {saving ? 'Saving Changes...' : 'Save Profile Changes'}
+                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
             </div>
           </form>
@@ -217,12 +218,12 @@ export default function ProfilePage() {
             <div className="p-2 bg-amber-50 rounded-lg text-amber-600">
               <span className="material-symbols-outlined">security</span>
             </div>
-            <h2 className="text-xl font-bold text-slate-900">Security & Password</h2>
+            <h2 className="text-xl font-bold text-slate-900">Bảo mật và mật khẩu</h2>
           </div>
 
           <form onSubmit={handlePasswordSubmit} className="space-y-5">
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">Current Password</label>
+              <label className="text-sm font-semibold text-slate-700">Mật khẩu hiện tại</label>
               <input
                 required
                 type="password"
@@ -234,7 +235,7 @@ export default function ProfilePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">New Password</label>
+                <label className="text-sm font-semibold text-slate-700">Mật khẩu mới</label>
                 <input
                   required
                   type="password"
@@ -245,7 +246,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Confirm New Password</label>
+                <label className="text-sm font-semibold text-slate-700">Nhập lại mật khẩu mới</label>
                 <input
                   required
                   type="password"
@@ -263,7 +264,7 @@ export default function ProfilePage() {
                 className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2"
               >
                 {saving && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
-                {saving ? 'Updating...' : 'Change Password'}
+                {saving ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
               </button>
             </div>
           </form>

@@ -18,7 +18,7 @@ export default function AdminDashboard() {
         setSummary(data);
       } catch (err) {
         console.error("Admin dashboard fetch error:", err);
-        setError("Could not load executive overview. Please try again later.");
+        setError("Không tải được dữ liệu tổng quan. Vui lòng thử lại sau.");
       } finally {
         setIsLoading(false);
       }
@@ -31,7 +31,7 @@ export default function AdminDashboard() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="mt-4 text-slate-500 animate-pulse">Loading platform statistics...</p>
+        <p className="mt-4 text-slate-500 animate-pulse">Đang tải số liệu...</p>
       </div>
     );
   }
@@ -42,8 +42,8 @@ export default function AdminDashboard() {
         {/*  Page Title  */}
         <div className="flex justify-between items-center">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight">Executive Overview</h2>
-            <p className="text-slate-500 ">Real-time performance metrics for StayMaster platform.</p>
+            <h2 className="text-3xl font-extrabold tracking-tight">Tổng quan</h2>
+            <p className="text-slate-500 ">Số liệu hoạt động của nền tảng StayMaster.</p>
           </div>
           <button 
             onClick={() => window.location.reload()}
@@ -70,11 +70,8 @@ export default function AdminDashboard() {
               <div className="p-2 bg-primary/10 rounded-lg text-primary">
                 <span className="material-symbols-outlined">account_balance_wallet</span>
               </div>
-              <span className="text-emerald-500 text-sm font-bold flex items-center gap-1">
-                Live
-              </span>
             </div>
-            <p className="text-slate-500  text-sm font-medium">Total Revenue</p>
+            <p className="text-slate-500  text-sm font-medium">Tổng doanh thu</p>
             <h3 className="text-2xl font-bold mt-1">{(summary?.totalRevenue || 0).toLocaleString("vi-VN")} VND</h3>
           </div>
 
@@ -87,7 +84,7 @@ export default function AdminDashboard() {
                 <span className="material-symbols-outlined">person</span>
               </div>
             </div>
-            <p className="text-slate-500  text-sm font-medium">Total Users</p>
+            <p className="text-slate-500  text-sm font-medium">Tổng người dùng</p>
             <h3 className="text-2xl font-bold mt-1">{(summary?.totalUsers || 0).toLocaleString("vi-VN")}</h3>
           </div>
 
@@ -100,7 +97,7 @@ export default function AdminDashboard() {
                 <span className="material-symbols-outlined">book_online</span>
               </div>
             </div>
-            <p className="text-slate-500  text-sm font-medium">Total Bookings</p>
+            <p className="text-slate-500  text-sm font-medium">Tổng đơn đặt phòng</p>
             <h3 className="text-2xl font-bold mt-1">{(summary?.totalBookings || 0).toLocaleString("vi-VN")}</h3>
           </div>
 
@@ -113,7 +110,7 @@ export default function AdminDashboard() {
                 <span className="material-symbols-outlined">apartment</span>
               </div>
             </div>
-            <p className="text-slate-500  text-sm font-medium">Properties</p>
+            <p className="text-slate-500  text-sm font-medium">Cơ sở lưu trú</p>
             <h3 className="text-2xl font-bold mt-1">{(summary?.totalProperties || 0).toLocaleString("vi-VN")}</h3>
           </div>
         </div>
@@ -122,8 +119,8 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white  p-6 rounded-xl border border-slate-200  shadow-sm">
             <div className="flex justify-between items-center mb-6">
-              <h4 className="font-bold">Recent System Activity</h4>
-              <span className="text-xs font-bold text-primary">Live Transactions</span>
+              <h4 className="font-bold">Hoạt động gần đây</h4>
+              <span className="text-xs font-bold text-primary">Giao dịch mới nhất</span>
             </div>
             <div className="space-y-4">
               {summary?.systemTransactions.slice(0, 5).map((tx) => (
@@ -141,44 +138,34 @@ export default function AdminDashboard() {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold">{tx.amount.toLocaleString("vi-VN")} VND</p>
-                    <p className="text-[10px] text-slate-500">{format(new Date(tx.date), "MMM dd, HH:mm")}</p>
+                    <p className="text-[10px] text-slate-500">{format(new Date(tx.date), "dd/MM, HH:mm")}</p>
                   </div>
                 </div>
               ))}
               {summary?.systemTransactions.length === 0 && (
-                <div className="py-12 text-center text-slate-500">No recent activity detected.</div>
+                <div className="py-12 text-center text-slate-500">Chưa có hoạt động nào.</div>
               )}
             </div>
           </div>
 
           <div className="bg-white  p-6 rounded-xl border border-slate-200  shadow-sm">
             <div className="flex justify-between items-center mb-6">
-              <h4 className="font-bold">Platform Overview</h4>
-              <span className="material-symbols-outlined text-slate-400 cursor-pointer">more_horiz</span>
+              <h4 className="font-bold">Tổng quan nền tảng</h4>
             </div>
             <div className="flex items-center justify-center py-4">
               <div className="grid grid-cols-2 gap-8 w-full">
                 <div className="text-center p-6 bg-slate-50  rounded-2xl">
-                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Total Capacity</p>
-                  <p className="text-4xl font-black text-primary">{(summary?.totalProperties || 0) * 8}+</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Est. rooms across platform</p>
+                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Cơ sở lưu trú</p>
+                  <p className="text-4xl font-black text-primary">{summary?.totalProperties || 0}</p>
+                  <p className="text-[10px] text-slate-400 mt-1">Đang có trên hệ thống</p>
                 </div>
                 <div className="text-center p-6 bg-slate-50  rounded-2xl">
-                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Success Rate</p>
+                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Tỷ lệ xác nhận</p>
                   <p className="text-4xl font-black text-emerald-500">
                     {summary?.totalBookings ? Math.round((summary.systemTransactions.filter(t => t.status === 'confirmed').length / Math.max(summary.systemTransactions.length, 1)) * 100) : 0}%
                   </p>
-                  <p className="text-[10px] text-slate-400 mt-1">Confirmed vs Total Recent</p>
+                  <p className="text-[10px] text-slate-400 mt-1">Đơn đã xác nhận / đơn gần đây</p>
                 </div>
-              </div>
-            </div>
-            <div className="mt-8 space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-slate-500">Platform Utilization</span>
-                <span className="text-sm font-bold">High</span>
-              </div>
-              <div className="w-full bg-slate-100  h-2 rounded-full overflow-hidden">
-                <div className="bg-primary h-full rounded-full" style={{ width: "75%" }}></div>
               </div>
             </div>
           </div>

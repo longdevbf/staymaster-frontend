@@ -153,13 +153,13 @@ export default function BusinessListings() {
   };
 
   const handleDelete = async (id: number) => {
-    if (window.confirm("Are you sure you want to delete this room?")) {
+    if (window.confirm("Xóa phòng này?")) {
       try {
         await RoomService.deleteRoom(id);
-        alert("Room deleted successfully");
+        alert("Đã xóa phòng");
         loadRooms(); 
       } catch (error) {
-        alert(errorMessage(error, "Failed to delete room"));
+        alert(errorMessage(error, "Xóa phòng thất bại"));
       }
     }
   };
@@ -182,7 +182,7 @@ export default function BusinessListings() {
           imageUrls: uploadedUrls.length > 0 ? uploadedUrls : undefined
         };
         await RoomService.updateRoom(currentRoomId, payload);
-        alert("Room updated successfully!");
+        alert("Đã cập nhật phòng!");
       } else {
         const payload = {
           ...roomForm,
@@ -190,13 +190,13 @@ export default function BusinessListings() {
           imageUrls: uploadedUrls
         };
         await RoomService.createRoom(payload);
-        alert("Room created successfully! It requires Admin Approval.");
+        alert("Đã tạo phòng! Phòng sẽ hiển thị sau khi được duyệt.");
       }
 
       setShowModal(false);
       loadRooms();
     } catch (error) {
-      alert(errorMessage(error, "Operation failed"));
+      alert(errorMessage(error, "Thao tác thất bại"));
     }
   };
 
@@ -207,13 +207,13 @@ export default function BusinessListings() {
           <span className="material-symbols-outlined text-5xl">business_center</span>
         </div>
         <div className="max-w-md space-y-2">
-          <h1 className="text-3xl font-extrabold text-slate-900 ">Welcome, Partner!</h1>
+          <h1 className="text-3xl font-extrabold text-slate-900 ">Chào mừng đối tác!</h1>
           <p className="text-slate-500 ">
-            You don&apos;t have a registered guesthouse yet. Once you set one up, you&apos;ll be able to post rooms and manage bookings.
+            Bạn chưa có cơ sở lưu trú nào. Khi đã có cơ sở, bạn có thể đăng phòng và quản lý đơn đặt phòng.
           </p>
         </div>
-        <button className="px-8 py-3 bg-primary text-white font-bold rounded-xl" onClick={() => alert("Contact admin to initialize property.")}>
-          Initialize My Business
+        <button className="px-8 py-3 bg-primary text-white font-bold rounded-xl" onClick={() => alert("Vui lòng liên hệ quản trị viên để tạo cơ sở lưu trú.")}>
+          Tạo cơ sở lưu trú
         </button>
       </div>
     );
@@ -226,7 +226,7 @@ export default function BusinessListings() {
           <div className="space-y-1">
              <div className="flex items-center gap-3">
                 <h1 className="text-3xl font-black tracking-tighter text-slate-900 ">
-                  {property?.name ? `Manage ${property.name}` : 'Property Listings'}
+                  {property?.name ? `Quản lý ${property.name}` : 'Danh sách phòng'}
                 </h1>
                 <button 
                    onClick={openPropertyEdit}
@@ -239,7 +239,7 @@ export default function BusinessListings() {
             <p className="text-slate-500  text-sm font-medium">
               {property?.detailedAddress 
                 ? `${property.detailedAddress}, ${property.ward}, ${property.district}, ${property.city}`
-                : 'Configure your real estate portfolio, wait for approvals, and track performance'}
+                : 'Đăng phòng, chờ duyệt và theo dõi hoạt động'}
             </p>
           </div>
 
@@ -302,7 +302,7 @@ export default function BusinessListings() {
                             )}
                           </div>
                           <div>
-                            <p className="font-black text-slate-900  uppercase text-[13px] tracking-tight">{room.name || 'Unnamed Room'}</p>
+                            <p className="font-black text-slate-900  uppercase text-[13px] tracking-tight">{room.name || 'Phòng chưa đặt tên'}</p>
                             <p className="text-[11px] text-slate-400  truncate w-48 font-bold">{room.description || 'Chưa có mô tả'}</p>
                           </div>
                         </div>
@@ -384,7 +384,7 @@ export default function BusinessListings() {
                     </div>
                     <div className="space-y-2">
                         <label className="text-xs font-black uppercase tracking-widest text-slate-400 block">Loại hình</label>
-                        <input required className="w-full px-4 py-3 bg-slate-50  border-none rounded-2xl font-bold focus:ring-2 ring-primary text-sm" value={propertyForm.type || ''} onChange={e => setPropertyForm({...propertyForm, type: e.target.value})} placeholder="Guesthouse / Hotel..." />
+                        <input required className="w-full px-4 py-3 bg-slate-50  border-none rounded-2xl font-bold focus:ring-2 ring-primary text-sm" value={propertyForm.type || ''} onChange={e => setPropertyForm({...propertyForm, type: e.target.value})} placeholder="Nhà nghỉ / Khách sạn..." />
                     </div>
                  </div>
                  <div className="space-y-2">
@@ -430,7 +430,7 @@ export default function BusinessListings() {
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-xs font-black uppercase tracking-widest text-slate-400 mb-1 block">Tên phòng</label>
-                  <input required className="w-full px-4 py-3 bg-slate-50  border-none rounded-2xl font-bold focus:ring-2 ring-primary text-sm transition-all" value={roomForm.name} onChange={e => setRoomForm({...roomForm, name: e.target.value})} placeholder="Phòng Tổng thống Riverside" />
+                  <input required className="w-full px-4 py-3 bg-slate-50  border-none rounded-2xl font-bold focus:ring-2 ring-primary text-sm transition-all" value={roomForm.name} onChange={e => setRoomForm({...roomForm, name: e.target.value})} placeholder="VD: Phòng đôi hướng sông" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-xs font-black uppercase tracking-widest text-slate-400 mb-1 block">Mã số phòng</label>

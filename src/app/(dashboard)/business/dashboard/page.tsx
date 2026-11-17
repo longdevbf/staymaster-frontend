@@ -26,7 +26,7 @@ const ACTION_DONE: Record<BookingAction, string> = {
   confirm: "Đã xác nhận đơn",
   cancel: "Đã từ chối đơn",
   checkin: "Check-in thành công",
-  complete: "Checkout thành công, doanh thu đã được cộng vào số dư",
+  complete: "Check-out thành công, doanh thu đã được cộng vào số dư",
 };
 
 function StatCard({ icon, tone, label, value }: { icon: string; tone: string; label: string; value: string }) {
@@ -63,7 +63,7 @@ export default function BusinessDashboard() {
     reload()
       .catch(err => {
         console.error("Failed to load dashboard", err);
-        toast.error("Không tải được dữ liệu dashboard");
+        toast.error("Không tải được dữ liệu tổng quan");
       })
       .finally(() => setLoading(false));
   }, [reload]);
@@ -92,7 +92,7 @@ export default function BusinessDashboard() {
     return (
       <div className="flex flex-col items-center justify-center py-32">
         <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="text-slate-500 font-bold">Đang tải dashboard...</p>
+        <p className="text-slate-500 font-bold">Đang tải tổng quan...</p>
       </div>
     );
   }
@@ -196,7 +196,7 @@ export default function BusinessDashboard() {
                         <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider h-fit ${
                           p.status === "active" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
                         }`}>
-                          {p.status}
+                          {p.status === "active" ? "Đang hoạt động" : p.status}
                         </span>
                       </div>
                       <p className="text-slate-500 text-sm flex items-center gap-1 mt-1">

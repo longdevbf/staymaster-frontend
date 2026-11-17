@@ -66,8 +66,8 @@ export default function AdminListings() {
     <section className="flex-1 p-4 md:p-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 ">Room Listings</h1>
-          <p className="text-slate-500 ">Review, approve, hide, or manage all property listings.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 ">Quản lý phòng</h1>
+          <p className="text-slate-500 ">Duyệt, ẩn hoặc xóa phòng của các đối tác.</p>
         </div>
       </div>
 
@@ -76,20 +76,20 @@ export default function AdminListings() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50  border-b border-slate-200 ">
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Room</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Details</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Status</th>
-                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500  text-right">Actions</th>
+                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Phòng</th>
+                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Thông tin</th>
+                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 ">Trạng thái</th>
+                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500  text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 ">
               {loading ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-slate-500">Loading rooms...</td>
+                  <td colSpan={4} className="px-6 py-10 text-center text-slate-500">Đang tải danh sách phòng...</td>
                 </tr>
               ) : rooms.length === 0  ? (
                 <tr>
-                  <td colSpan={4 } className="px-6 py-10 text-center text-slate-500">No rooms found.</td>
+                  <td colSpan={4 } className="px-6 py-10 text-center text-slate-500">Chưa có phòng nào.</td>
                 </tr>
               ) : (
                 rooms.map(room => {
@@ -124,7 +124,7 @@ export default function AdminListings() {
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-semibold text-slate-900 ">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(room.basePrice)}</p>
-                      <p className="text-sm text-slate-500">Cap: {room.capacity} | Bed: {room.bedCount}</p>
+                      <p className="text-sm text-slate-500">Tối đa {room.capacity} khách | {room.bedCount} giường</p>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATE_BADGE[state].className}`}>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { roleLabel } from "@/lib/roles";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,10 +23,10 @@ export function PublicHeader() {
   }, []);
 
   const navLinks = [
-    { name: "Discovery", href: "/discovery" },
-    { name: "Features", href: "/#features" },
-    { name: "Solutions", href: "/#solutions" },
-    { name: "Pricing", href: "/#pricing" },
+    { name: "Khám phá", href: "/discovery" },
+    { name: "Tính năng", href: "/#features" },
+    { name: "Giải pháp", href: "/#solutions" },
+    { name: "Bảng giá", href: "/#pricing" },
   ];
 
   return (
@@ -33,7 +34,7 @@ export function PublicHeader() {
       <div className="container mx-auto flex h-16 items-center justify-between px-6 lg:px-12">
         <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
           <div className="h-12 w-auto overflow-hidden">
-            <img src="/images/image.png" className="h-full w-auto object-contain" alt="Logo" />
+            <img src="/images/image.png" className="h-full w-auto object-contain" alt="Logo StayMaster" />
           </div>
         </Link>
 
@@ -59,8 +60,8 @@ export function PublicHeader() {
                   href={user.role?.toLowerCase() === 'admin' ? "/admin/dashboard" : "/business/dashboard"}
                   className="hidden md:flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-all border border-primary/20"
                 >
-                  <span className="material-symbols-outlined text-sm">Dashboard</span>
-                  <span className="text-sm font-bold">Dashboard</span>
+                  <span className="material-symbols-outlined text-sm">dashboard</span>
+                  <span className="text-sm font-bold">Trang quản lý</span>
                 </Link>
               )}
 
@@ -72,10 +73,10 @@ export function PublicHeader() {
                 >
                   <div className="hidden sm:flex flex-col items-end">
                     <span className="text-xs font-bold text-slate-900">{user.fullName || user.email}</span>
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wider">{user.role || 'Guest'}</span>
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wider">{roleLabel(user.role)}</span>
                   </div>
                   <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20 overflow-hidden ring-offset-2 ring-primary/20 transition-all focus:ring-2">
-                    {user.avatar ? <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" /> : (user.fullName?.charAt(0) || 'U')}
+                    {user.avatar ? <img src={user.avatar} alt="Ảnh đại diện" className="w-full h-full object-cover" /> : (user.fullName?.charAt(0) || 'U')}
                   </div>
                 </button>
 
@@ -83,7 +84,7 @@ export function PublicHeader() {
                   <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-xl bg-white shadow-2xl ring-1 ring-black/5 py-2 z-[100] animate-in fade-in zoom-in duration-100">
                     <div className="px-4 py-3 border-b border-slate-100 sm:hidden">
                       <p className="text-sm font-bold text-slate-900 truncate">{user.fullName || user.email}</p>
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">{user.role || 'Guest'}</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">{roleLabel(user.role)}</p>
                     </div>
 
                     <Link 
@@ -92,7 +93,7 @@ export function PublicHeader() {
                       className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
                     >
                       <span className="material-symbols-outlined text-lg opacity-70">person</span>
-                      <span>View Profile</span>
+                      <span>Hồ sơ</span>
                     </Link>
 
                     <Link 
@@ -101,7 +102,7 @@ export function PublicHeader() {
                       className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
                     >
                       <span className="material-symbols-outlined text-lg opacity-70">calendar_month</span>
-                      <span>My Bookings</span>
+                      <span>Đơn đặt phòng của tôi</span>
                     </Link>
 
                     <div className="my-1 border-t border-slate-100"></div>
@@ -114,7 +115,7 @@ export function PublicHeader() {
                       className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
                     >
                       <span className="material-symbols-outlined text-lg opacity-70">logout</span>
-                      <span>Sign out</span>
+                      <span>Đăng xuất</span>
                     </button>
                   </div>
                 )}
@@ -126,13 +127,13 @@ export function PublicHeader() {
                 href="/login"
                 className="hidden sm:flex px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
               >
-                Log in
+                Đăng nhập
               </Link>
               <Link
                 href="/login"
                 className="flex px-6 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-lg shadow-lg shadow-primary/20 transition-all"
               >
-                Get started
+                Đăng ký
               </Link>
             </>
           )}

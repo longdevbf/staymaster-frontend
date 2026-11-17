@@ -364,3 +364,26 @@ export interface BankAccount {
 }
 
 export type SaveBankAccountRequest = Omit<BankAccount, "id"> & { id?: number };
+
+// ── Nhật ký thao tác (admin) ─────────────────────────────
+
+export interface AuditLogEntry {
+  id: number;
+  createdAt?: string | null;
+  userId?: number | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  action: string;
+  tableName?: string | null;
+  entityKey?: string | null;
+  oldData?: string | null;
+  newData?: string | null;
+}
+
+export interface AuditLogPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  actions: string[];
+  items: AuditLogEntry[];
+}
