@@ -128,19 +128,23 @@ export default function RoomDetailPage({ params }: { params: Promise<{ id: strin
               />
            </div>
            {Array.from({ length: 4 }).map((_, i) => {
-             const roomImages = room.imageUrls || [];
-             const dbUrl = roomImages[i] ? roomImages[i] : null;
-             const fallbackUrl = `https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=1074&q=80&sig=${i}`;
+             // Chỉ ảnh thật của phòng (bỏ ảnh chính đã hiện ở ô lớn); thiếu ảnh thì để ô trống
+             const thumbs = (room.imageUrls || []).filter(u => u !== room.mainImageUrl);
+             const url = getImageUrl(thumbs[i]);
              return (
-              <div key={i} className="hidden md:block overflow-hidden group">
-                <img 
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 bg-slate-200" 
-                  src={getImageUrl(dbUrl) || fallbackUrl} 
-                  alt={`Ảnh phòng ${i + 1}`} 
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = fallbackUrl;
-                  }}
-                />
+              <div key={i} className="hidden md:block overflow-hidden group bg-slate-100">
+                {url ? (
+                  <img
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    src={url}
+                    alt={`Ảnh phòng ${i + 2}`}
+                    onError={(e) => { (e.target as HTMLImageElement).style.visibility = 'hidden'; }}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-300">
+                    <span className="material-symbols-outlined text-4xl">image</span>
+                  </div>
+                )}
               </div>
              );
            })}

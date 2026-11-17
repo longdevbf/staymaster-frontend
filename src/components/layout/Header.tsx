@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/hooks/useAuth";
+import { getImageUrl } from "@/lib/image-utils";
 import { roleLabel } from "@/lib/roles";
 
 export function Header() {
@@ -23,7 +24,7 @@ export function Header() {
 
         <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold overflow-hidden border border-primary/20">
           {user?.avatar ? (
-            <img src={user.avatar} className="w-full h-full object-cover" alt="Ảnh đại diện" />
+            <img src={getImageUrl(user.avatar) ?? undefined} className="w-full h-full object-cover" alt="Ảnh đại diện" />
           ) : (
             user?.fullName?.charAt(0).toUpperCase() || 'U'
           )}

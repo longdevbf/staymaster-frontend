@@ -29,7 +29,6 @@ export default function CustomerDiscovery() {
   const [selectedCity, setSelectedCity] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
 
-  const cities = ["All", "Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Nha Trang", "Đà Lạt", "Sa Pa", "Vũng Tàu", "Hội An"];
 
   useEffect(() => {
     const loadData = async () => {
@@ -121,6 +120,12 @@ export default function CustomerDiscovery() {
       .filter((x): x is { room: Room; rec: RoomRecommendationDto } => !!x.room)
       .slice(0, MAX_RECOMMENDATIONS);
   }, [rooms, recommendations]);
+
+  // Thành phố lấy từ dữ liệu phòng đang mở bán (không viết cứng)
+  const cities = useMemo(() => {
+    const names = Array.from(new Set(rooms.map(r => r.propertyLocation).filter((c): c is string => !!c)));
+    return ["All", ...names.sort((a, b) => a.localeCompare(b, "vi"))];
+  }, [rooms]);
 
   const roomTypes = useMemo(() => {
     const types = Array.from(new Set(rooms.map(r => r.roomType).filter((t): t is string => !!t)));
@@ -228,7 +233,7 @@ export default function CustomerDiscovery() {
                             : "bg-slate-50 border-transparent text-slate-600 hover:border-slate-200"
                         }`}
                       >
-                        {type}
+                        {type === "All" ? "Tất cả" : type}
                       </button>
                     ))}
                   </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getImageUrl } from "@/lib/image-utils";
 import { errorMessage } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
 import { UserProfile } from "@/types/api";
@@ -83,7 +84,7 @@ export default function AdminUsers() {
                             {user.fullName.charAt(0).toUpperCase()}
                             {user.avatar && (
                               <img
-                                src={user.avatar}
+                                src={getImageUrl(user.avatar) ?? undefined}
                                 alt={user.fullName}
                                 className="absolute inset-0 w-full h-full object-cover"
                                 onError={e => { e.currentTarget.style.display = "none"; }}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { getImageUrl } from "@/lib/image-utils";
 import { roleLabel } from "@/lib/roles";
 import { useAuth } from '@/hooks/useAuth';
 import { usePathname } from 'next/navigation';
@@ -110,7 +111,7 @@ export function Sidebar() {
         <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
           <div className="h-10 w-10 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden border border-slate-100 shadow-sm flex-shrink-0">
             {user?.avatar ? (
-              <img src={user.avatar} className="w-full h-full object-cover" alt="Ảnh đại diện" />
+              <img src={getImageUrl(user.avatar) ?? undefined} className="w-full h-full object-cover" alt="Ảnh đại diện" />
             ) : (
               <span className="material-symbols-outlined text-slate-400">person</span>
             )}

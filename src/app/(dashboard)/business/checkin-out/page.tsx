@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getImageUrl } from "@/lib/image-utils";
 import { BookingService } from "@/services/booking.service";
 import type { Booking } from "@/types/api";
 import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } from "@/lib/booking-status";
@@ -231,7 +232,7 @@ export default function CheckInOutPage() {
                           <div className="relative">
                              <div className="w-12 h-12 bg-gradient-to-br from-slate-100 to-slate-200   rounded-2xl flex items-center justify-center text-slate-600  shadow-inner overflow-hidden border border-slate-200 ">
                                {booking.userAvatar ? (
-                                 <img src={booking.userAvatar} alt={booking.userName} className="w-full h-full object-cover" />
+                                 <img src={getImageUrl(booking.userAvatar) ?? undefined} alt={booking.userName} className="w-full h-full object-cover" />
                                ) : (
                                  <User className="w-6 h-6" />
                                )}

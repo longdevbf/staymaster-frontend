@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { getImageUrl } from "@/lib/image-utils";
 import { roleLabel } from "@/lib/roles";
 import { errorMessage } from "@/lib/api-client";
 import { UserService } from "@/services/user.service";
@@ -121,7 +122,7 @@ export default function ProfilePage() {
           <div className="h-32 bg-gradient-to-r from-primary to-blue-600 relative">
             <div className="absolute -bottom-12 left-8 h-24 w-24 bg-white rounded-full border-4 border-white overflow-hidden flex justify-center items-center font-bold text-3xl">
               {user.avatar ?
-                <img src={user.avatar} alt="Ảnh đại diện" className="w-full h-full object-cover" /> :
+                <img src={getImageUrl(user.avatar) ?? undefined} alt="Ảnh đại diện" className="w-full h-full object-cover" /> :
                 (user.fullName || "?").charAt(0).toUpperCase()}
             </div>
           </div>
