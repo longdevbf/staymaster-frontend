@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { formatDateTime } from "@/lib/format";
 import { AuditService } from "@/services/audit.service";
 import type { AuditLogPage } from "@/types/api";
 
@@ -133,7 +134,7 @@ function AuditLogsInner() {
                 data.items.map(l => (
                   <tr key={l.id} className="align-top">
                     <td className="px-4 py-3 whitespace-nowrap text-slate-600">
-                      {l.createdAt ? new Date(l.createdAt).toLocaleString("vi-VN") : "—"}
+                      {formatDateTime(l.createdAt)}
                     </td>
                     <td className="px-4 py-3">
                       {l.userId ? (

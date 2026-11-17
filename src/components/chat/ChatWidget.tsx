@@ -1,5 +1,7 @@
 "use client";
 
+import { formatVnd } from "@/lib/format";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -257,7 +259,7 @@ export function ChatWidget() {
                             <span className="text-slate-500">{r.city}</span>
                           </span>
                           <span className="text-right shrink-0">
-                            <span className="block font-bold text-primary">{r.price.toLocaleString("vi-VN")}đ</span>
+                            <span className="block font-bold text-primary">{formatVnd(r.price)}</span>
                             {r.rating ? <span className="text-slate-500">★ {r.rating}</span> : null}
                           </span>
                         </Link>
