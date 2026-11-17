@@ -49,7 +49,7 @@ màn hình 375 px, không trang nào tràn ngang.
   lý do (D3), trang Quản lý đơn (D4), trang Cấu hình phí / thuế / thời gian giữ phòng / liên hệ hỗ trợ (D5), ẩn đánh giá
   vi phạm (D6).
 
-**Quyết định đã chọn (nhóm có thể đổi)**
+**Quyết định (chủ dự án đã duyệt ngày 17/11/2026)**
 
 - Mô hình thu tiền: giữ phí dịch vụ 10% thu từ khách, bỏ bảng giá thuê bao trên trang chủ. Thuế 5% đi cùng tiền phòng
   về chủ nhà.
