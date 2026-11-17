@@ -19,9 +19,14 @@ của cả hai repo (chưa push). Mỗi ngày nối tiếp ngày trước, nên 
 - Mở Chrome chạy qua 13 trang chính với 3 vai trò: không có lỗi console.
 - Frontend: `tsc` và `next build` sạch; ESLint 0 lỗi (ban đầu 73 lỗi, 62 cảnh báo).
 
+Cập nhật 17/11/2026: đã đối chiếu lại từng mục SRS (2a–2g, 3a–3f), tất cả đã có trong code và đã chạy thử.
+Chatbot đã chạy với AI thật (DeepSeek, trả lời trong khoảng 2 giây, dưới mức 5 giây của SRS 3a).
+
 Chưa kiểm tra được (cần thông tin từ nhóm):
-- Gọi Claude API thật: chưa có API key; chatbot đã chạy thử bằng chế độ `offline`.
-- Gửi email thật qua SMTP: chưa có tài khoản; email đã được kiểm tra qua log.
+- Gửi email thật qua SMTP: chưa có tài khoản; email đã được kiểm tra qua log. Các mục SRS cần email (khôi phục mật khẩu,
+  email khi tạo / duyệt / huỷ đơn, email xác nhận thanh toán, email trả lời từ hòm thư, gửi trong 30 giây) chỉ gửi thật
+  khi điền `Email:Smtp*` trên server.
+- Key AI của nhóm: hiện chạy local bằng key mượn tạm; server thật cần key riêng (`Ai:Provider`, `Ai:ApiKey`).
 - Deploy lên somee.com / Vercel và migration trên DB thật: xem `backend/DEPLOY.md`.
 
 Khác với kế hoạch:
