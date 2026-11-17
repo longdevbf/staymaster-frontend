@@ -11,6 +11,8 @@ import { API_BASE_URL } from "@/lib/api-client";
 import { getImageUrl } from "@/lib/image-utils";
 import { formatDate, formatVnd, isoDay } from "@/lib/format";
 import { normalizeText } from "@/lib/text";
+import { percent, usePublicSettings } from "@/lib/settings";
+import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 
 const MAX_CITIES = 8;
 const MAX_ROOMS = 8;
@@ -59,6 +61,9 @@ const noopSubscribe = () => () => {};
 
 export default function HomePage() {
   const router = useRouter();
+  const settings = usePublicSettings();
+  const fee = percent(settings.serviceFeeRate);
+  const tax = percent(settings.taxRate);
   const today = useSyncExternalStore(noopSubscribe, () => isoDay(0), () => "");
 
   const [query, setQuery] = useState("");
@@ -172,15 +177,14 @@ export default function HomePage() {
   return (
     <div className="overflow-x-hidden bg-slate-50 pb-20">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary via-blue-600 to-indigo-700">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl sm:h-96 sm:w-96" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-sky-300/20 blur-3xl" />
+      <section className="relative overflow-hidden bg-slate-900">
+        <PhotoBackdrop variant="hero" />
         <div className="relative mx-auto max-w-7xl px-4 pb-32 pt-12 sm:px-6 sm:pb-40 sm:pt-20 lg:px-12">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur">
             <span className="material-symbols-outlined text-base">travel_explore</span>
             Nhà nghỉ, khách sạn, homestay khắp Việt Nam
           </span>
-          <h1 className="mt-5 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
             Tìm chỗ nghỉ ưng ý, đặt phòng trong vài phút
           </h1>
           <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-white/85 sm:text-lg">
@@ -339,7 +343,7 @@ export default function HomePage() {
         <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-12">
           <SectionHeading
             title="Phòng được yêu thích"
-            subtitle="Giá là tiền phòng mỗi đêm. Phí dịch vụ 10% và thuế 5% được cộng và hiện đủ trước khi bạn đặt."
+            subtitle={`Giá là tiền phòng mỗi đêm. Phí dịch vụ ${fee} và thuế ${tax} được cộng và hiện đủ trước khi bạn đặt.`}
             action={{ href: "/discovery", label: "Tìm thêm phòng" }}
           />
           <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:scroll-px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
@@ -364,7 +368,7 @@ export default function HomePage() {
             n={1}
             icon="travel_explore"
             title="Tìm phòng"
-            text="Chọn điểm đến và ngày ở. Bạn thấy đủ tiền phòng, phí dịch vụ 10% và thuế 5% trước khi xác nhận đặt."
+            text={`Chọn điểm đến và ngày ở. Bạn thấy đủ tiền phòng, phí dịch vụ ${fee} và thuế ${tax} trước khi xác nhận đặt.`}
           />
           <Step
             n={2}
@@ -413,7 +417,7 @@ export default function HomePage() {
       {/* Bạn là chủ nhà? */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-12">
         <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/40 blur-3xl" />
+          <PhotoBackdrop variant="band" offset={4} />
           <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div>
               <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-300">
@@ -423,7 +427,7 @@ export default function HomePage() {
               <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">Bạn là chủ nhà?</h2>
               <ul className="mt-5 grid gap-3 text-sm font-medium text-slate-300 sm:grid-cols-2">
                 <HostPoint icon="add_home">Đăng phòng miễn phí. Phòng mới được StayMaster duyệt trước khi hiện cho khách.</HostPoint>
-                <HostPoint icon="percent">StayMaster thu phí dịch vụ 10% từ khách, cộng vào hoá đơn của khách.</HostPoint>
+                <HostPoint icon="percent">StayMaster thu phí dịch vụ {fee} từ khách, cộng vào hoá đơn của khách.</HostPoint>
                 <HostPoint icon="account_balance_wallet">Tiền phòng được cộng vào số dư của bạn khi khách trả phòng.</HostPoint>
                 <HostPoint icon="account_balance">Gửi yêu cầu rút tiền về tài khoản ngân hàng của bạn.</HostPoint>
               </ul>

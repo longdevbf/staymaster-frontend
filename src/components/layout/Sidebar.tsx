@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getImageUrl } from "@/lib/image-utils";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { roleLabel } from "@/lib/roles";
 import { useAuth } from '@/hooks/useAuth';
 import { usePathname } from 'next/navigation';
@@ -105,13 +105,7 @@ export function Sidebar() {
         </nav>
         <div className="p-4 border-t border-slate-200">
           <div className="flex items-center gap-3 p-2 rounded-lg">
-            <div className="h-10 w-10 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden border border-slate-100 shadow-sm flex-shrink-0">
-              {user?.avatar ? (
-                <img src={getImageUrl(user.avatar) ?? undefined} className="w-full h-full object-cover" alt="Ảnh đại diện" />
-              ) : (
-                <span className="material-symbols-outlined text-slate-400">person</span>
-              )}
-            </div>
+            <UserAvatar name={user?.fullName || user?.email} src={user?.avatar} className="h-10 w-10 rounded-full text-base" />
             <div className="flex-1 overflow-hidden">
               <p className="text-sm font-bold truncate">{user?.fullName || 'Khách'}</p>
               <p className="text-xs text-slate-500 truncate">{roleLabel(user?.role, 'Người dùng')}</p>

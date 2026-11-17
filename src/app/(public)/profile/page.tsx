@@ -13,11 +13,14 @@ import { UserService } from "@/services/user.service";
 import { UploadService } from "@/services/upload.service";
 import { FavoriteService } from "@/services/favorite.service";
 import { AuthService } from "@/services/auth.service";
+import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/hooks/useAuth";
 import type { ChangePasswordRequest, Room, UpdateProfileRequest } from "@/types/api";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-type Tab = "profile" | "favorites";
+type Tab = "info" | "security" | "favorites";
+const TAB_KEYS: Tab[] = ["info", "security", "favorites"];
 
 const inputClass = "w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-primary/20 outline-none transition-all";
 
@@ -32,8 +35,10 @@ export default function ProfilePage() {
 function ProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const tab: Tab = searchParams.get("tab") === "favorites" ? "favorites" : "profile";
   const { user, updateProfile } = useAuth();
+  const isCustomer = !user?.role || user.role.toLowerCase() === "customer";
+  const requested = searchParams.get("tab") as Tab | null;
+  const tab: Tab = requested && TAB_KEYS.includes(requested) && (requested !== "favorites" || isCustomer) ? requested : "info";
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingPass, setSavingPass] = useState(false);
@@ -81,7 +86,7 @@ function ProfileContent() {
     loadProfile();
   }, [loadProfile]);
 
-  const setTab = (next: Tab) => router.replace(next === "favorites" ? "/profile?tab=favorites" : "/profile", { scroll: false });
+  const setTab = (next: Tab) => router.replace(next === "info" ? "/profile" : `/profile?tab=${next}`, { scroll: false });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,7 +150,7 @@ function ProfileContent() {
   }
 
   if (!user) {
-    const next = tab === "favorites" ? "/profile?tab=favorites" : "/profile";
+    const next = tab === "info" ? "/profile" : `/profile?tab=${tab}`;
     return (
       <div className="flex justify-center p-20 flex-col items-center gap-4">
         <span className="material-symbols-outlined text-4xl text-slate-300">account_circle</span>
@@ -159,71 +164,139 @@ function ProfileContent() {
 
   const shownAvatar = getImageUrl(formData.avatar || user.avatar);
   const avatarChanged = (formData.avatar || "") !== savedAvatar;
+  const tabs: { key: Tab; icon: string; label: string; short: string; hint: string }[] = [
+    { key: "info", icon: "badge", label: "Thông tin cá nhân", short: "Thông tin", hint: "Tên, số điện thoại, ảnh đại diện" },
+    { key: "security", icon: "lock", label: "Mật khẩu", short: "Mật khẩu", hint: "Đổi mật khẩu đăng nhập" },
+    ...(isCustomer ? [{ key: "favorites" as Tab, icon: "favorite", label: "Phòng đã lưu", short: "Đã lưu", hint: "Các phòng bạn bấm tim" }] : []),
+  ];
+  const current = tabs.find(t => t.key === tab) ?? tabs[0];
 
   return (
-    <main className="max-w-7xl mx-auto py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto space-y-8">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="h-32 bg-gradient-to-r from-primary to-blue-600 relative">
-            <div className="absolute -bottom-12 left-6 sm:left-8 h-24 w-24 bg-white rounded-full border-4 border-white overflow-hidden flex justify-center items-center font-bold text-3xl text-primary">
-              {shownAvatar ? (
-                <img src={shownAvatar} alt="Ảnh đại diện" className="w-full h-full object-cover" />
-              ) : (
-                (user.fullName || "?").charAt(0).toUpperCase()
-              )}
-            </div>
+    <main className="max-w-6xl mx-auto py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
+      {/* Đầu trang: ảnh bìa + tên */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="relative h-24 sm:h-28 overflow-hidden">
+          <PhotoBackdrop variant="cover" />
+        </div>
+        <div className="px-5 sm:px-8 pb-5 flex items-end gap-4 relative">
+          <div className="-mt-10 h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full border-4 border-white bg-white shadow-sm">
+            <UserAvatar name={user.fullName || user.email} src={shownAvatar} className="h-full w-full rounded-full text-3xl" />
           </div>
-
-          <div className="pt-16 pb-6 px-6 sm:px-8">
-            <div className="flex flex-wrap justify-between items-start gap-3">
-              <div className="min-w-0">
-                <h1 className="text-2xl font-bold text-slate-900">{user.fullName}</h1>
-                <p className="text-slate-500 break-all">{user.email}</p>
-              </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-bold
+          <div className="min-w-0 flex-1 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 truncate">{user.fullName}</h1>
+              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold
                 ${user.role === "admin" ? "bg-purple-100 text-purple-700" :
                   user.role === "partner" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"}`}>
                 {roleLabel(user.role)}
               </span>
             </div>
-          </div>
-
-          <div className="flex border-t border-slate-100 px-4 sm:px-6" role="tablist">
-            {([["profile", "person", "Hồ sơ"], ["favorites", "favorite", "Phòng đã lưu"]] as const).map(([key, icon, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-                className={`flex items-center gap-1.5 px-4 py-3.5 text-sm font-bold border-b-2 -mb-px transition-colors ${
-                  tab === key ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <span className="material-symbols-outlined text-lg">{icon}</span>
-                {label}
-              </button>
-            ))}
+            <p className="text-sm text-slate-500 break-all">{user.email}</p>
           </div>
         </div>
+      </div>
 
-        {tab === "favorites" ? (
-          <FavoritesSection />
-        ) : (
-          <>
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-              <h2 className="text-xl font-bold mb-6 text-slate-900">Chỉnh sửa hồ sơ</h2>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start">
+        {/* Danh sách mục: cột trái trên máy tính, thanh ngang trên điện thoại */}
+        <nav aria-label="Mục hồ sơ" className="min-w-0 lg:sticky lg:top-24">
+          <div role="tablist" className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar rounded-2xl bg-white border border-slate-200 p-1.5 lg:p-2">
+            {tabs.map(t => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`flex flex-1 lg:flex-none flex-col lg:flex-row items-center gap-0.5 lg:gap-3 rounded-xl px-2 lg:px-3 py-2 lg:py-2.5 text-left text-xs lg:text-sm font-bold transition-colors ${
+                  tab === t.key ? "bg-primary/10 text-primary" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
+              >
+                <span className="material-symbols-outlined text-xl" style={tab === t.key ? { fontVariationSettings: "'FILL' 1" } : undefined}>{t.icon}</span>
+                <span className="whitespace-nowrap lg:hidden">{t.short}</span>
+                <span className="whitespace-nowrap hidden lg:inline">{t.label}</span>
+              </button>
+            ))}
+            {isCustomer && (
+              <Link
+                href="/my-bookings"
+                className="flex flex-1 lg:flex-none flex-col lg:flex-row items-center gap-0.5 lg:gap-3 rounded-xl px-2 lg:px-3 py-2 lg:py-2.5 text-xs lg:text-sm font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 lg:mt-1 lg:border-t lg:border-slate-100 lg:pt-3.5"
+              >
+                <span className="material-symbols-outlined text-xl">receipt_long</span>
+                <span className="whitespace-nowrap lg:hidden">Đơn của tôi</span>
+                <span className="whitespace-nowrap hidden lg:inline">Đơn đặt phòng</span>
+                <span className="material-symbols-outlined ml-auto hidden text-base text-slate-400 lg:inline">arrow_forward</span>
+              </Link>
+            )}
+          </div>
+        </nav>
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                  <div className="relative h-20 w-20 shrink-0 rounded-full overflow-hidden bg-white border border-slate-200 flex items-center justify-center text-2xl font-bold text-primary">
-                    {shownAvatar ? (
-                      <img src={shownAvatar} alt="Xem trước ảnh đại diện" className="h-full w-full object-cover" />
-                    ) : (
-                      (formData.fullName || user.fullName || "?").charAt(0).toUpperCase()
-                    )}
+        <section className="min-w-0">
+          <div className="mb-4">
+            <h2 className="text-lg font-black text-slate-900">{current.label}</h2>
+            <p className="text-sm text-slate-500">{current.hint}</p>
+          </div>
+
+          {tab === "favorites" ? (
+            <FavoritesSection />
+          ) : tab === "security" ? (
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+              <form onSubmit={handlePasswordSubmit} className="space-y-5 max-w-xl">
+                <div className="space-y-2">
+                  <label htmlFor="currentPassword" className="text-sm font-semibold text-slate-700">Mật khẩu hiện tại</label>
+                  <input
+                    id="currentPassword"
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    className={inputClass}
+                    value={passFormData.currentPassword}
+                    onChange={e => setPassFormData({ ...passFormData, currentPassword: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="newPassword" className="text-sm font-semibold text-slate-700">Mật khẩu mới</label>
+                  <input
+                    id="newPassword"
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    className={inputClass}
+                    value={passFormData.newPassword}
+                    onChange={e => setPassFormData({ ...passFormData, newPassword: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="confirmPassword" className="text-sm font-semibold text-slate-700">Nhập lại mật khẩu mới</label>
+                  <input
+                    id="confirmPassword"
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    className={inputClass}
+                    value={passFormData.confirmPassword}
+                    onChange={e => setPassFormData({ ...passFormData, confirmPassword: e.target.value })}
+                  />
+                </div>
+                <div className="pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingPass}
+                    className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {savingPass && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
+                    {savingPass ? "Đang cập nhật..." : "Đổi mật khẩu"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="p-5 sm:p-7 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="relative h-20 w-20 shrink-0">
+                    <UserAvatar name={formData.fullName || user.fullName} src={shownAvatar} className="h-20 w-20 rounded-full text-2xl" />
                     {uploading && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-white/70">
+                      <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70">
                         <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
                       </span>
                     )}
@@ -255,16 +328,6 @@ function ProfileContent() {
                     </div>
                     <p className="text-xs text-slate-500">JPG, PNG, WEBP hoặc GIF, tối đa 5 MB.</p>
                     <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={pickAvatar} />
-                    <details className="text-xs text-slate-500">
-                      <summary className="cursor-pointer font-bold">Hoặc dán đường dẫn ảnh</summary>
-                      <input
-                        type="url"
-                        className={`${inputClass} mt-2 text-sm`}
-                        value={formData.avatar || ""}
-                        onChange={e => setFormData({ ...formData, avatar: e.target.value })}
-                        placeholder="https://..."
-                      />
-                    </details>
                   </div>
                 </div>
 
@@ -280,7 +343,6 @@ function ProfileContent() {
                       onChange={e => setFormData({ ...formData, fullName: e.target.value })}
                     />
                   </div>
-
                   <div className="space-y-2">
                     <label htmlFor="phone" className="text-sm font-semibold text-slate-700">Số điện thoại</label>
                     <input
@@ -291,107 +353,43 @@ function ProfileContent() {
                       onChange={e => setFormData({ ...formData, phone: e.target.value })}
                     />
                   </div>
-
                   <div className="space-y-2">
                     <label htmlFor="cccd" className="text-sm font-semibold text-slate-700">Số CCCD</label>
                     <input
                       id="cccd"
                       type="text"
+                      inputMode="numeric"
                       className={inputClass}
                       value={formData.cccd || ""}
                       onChange={e => setFormData({ ...formData, cccd: e.target.value })}
                     />
                   </div>
-
                   <div className="space-y-2 md:col-span-2">
                     <label htmlFor="address" className="text-sm font-semibold text-slate-700">Địa chỉ</label>
-                    <textarea
+                    <input
                       id="address"
-                      rows={3}
+                      type="text"
                       className={inputClass}
                       value={formData.address || ""}
                       onChange={e => setFormData({ ...formData, address: e.target.value })}
-                    ></textarea>
+                    />
                   </div>
                 </div>
-
-                <div className="pt-2 flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={saving || uploading}
-                    className="px-6 py-3 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {saving && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
-                    {saving ? "Đang lưu..." : "Lưu thay đổi"}
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-amber-50 rounded-lg text-amber-600">
-                  <span className="material-symbols-outlined">security</span>
-                </div>
-                <h2 className="text-xl font-bold text-slate-900">Bảo mật và mật khẩu</h2>
               </div>
 
-              <form onSubmit={handlePasswordSubmit} className="space-y-5">
-                <div className="space-y-2">
-                  <label htmlFor="currentPassword" className="text-sm font-semibold text-slate-700">Mật khẩu hiện tại</label>
-                  <input
-                    id="currentPassword"
-                    required
-                    type="password"
-                    autoComplete="current-password"
-                    className={inputClass}
-                    value={passFormData.currentPassword}
-                    onChange={e => setPassFormData({ ...passFormData, currentPassword: e.target.value })}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="space-y-2">
-                    <label htmlFor="newPassword" className="text-sm font-semibold text-slate-700">Mật khẩu mới</label>
-                    <input
-                      id="newPassword"
-                      required
-                      type="password"
-                      autoComplete="new-password"
-                      className={inputClass}
-                      value={passFormData.newPassword}
-                      onChange={e => setPassFormData({ ...passFormData, newPassword: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label htmlFor="confirmPassword" className="text-sm font-semibold text-slate-700">Nhập lại mật khẩu mới</label>
-                    <input
-                      id="confirmPassword"
-                      required
-                      type="password"
-                      autoComplete="new-password"
-                      className={inputClass}
-                      value={passFormData.confirmPassword}
-                      onChange={e => setPassFormData({ ...passFormData, confirmPassword: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={savingPass}
-                    className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {savingPass && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
-                    {savingPass ? "Đang cập nhật..." : "Đổi mật khẩu"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </>
-        )}
+              <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/60 px-5 sm:px-7 py-4">
+                <button
+                  type="submit"
+                  disabled={saving || uploading}
+                  className="px-6 py-3 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center gap-2"
+                >
+                  {saving && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
+                  {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
       </div>
     </main>
   );
@@ -425,7 +423,7 @@ function FavoritesSection() {
 
   if (!rooms) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
         {[0, 1, 2].map(i => <div key={i} className="h-64 animate-pulse rounded-3xl bg-slate-200" />)}
       </div>
     );
@@ -445,7 +443,7 @@ function FavoritesSection() {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
       {rooms.map(room => {
         const removed = touched.has(room.id) && !favIds.has(room.id);
         const image = getImageUrl(room.mainImageUrl);

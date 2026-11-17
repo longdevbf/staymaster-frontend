@@ -28,7 +28,7 @@ function StatCard({ icon, tone, label, value, hint }: { icon: string; tone: stri
         <span className="material-symbols-outlined">{icon}</span>
       </div>
       <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <h3 className="text-2xl font-black mt-1 text-slate-900 break-words">{value}</h3>
+      <h3 title={value} className="text-xl 2xl:text-2xl font-black mt-1 text-slate-900 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">{value}</h3>
       {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
     </div>
   );

@@ -88,3 +88,13 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Trang có thanh cố định ở đáy (thanh đặt phòng trên điện thoại): đẩy nút chat lên trên thanh */
+:root {
+  --bottom-bar: 0px;
+}
+@media (max-width: 1023px) {
+  :root:has(.has-bottom-bar) {
+    --bottom-bar: 4.75rem;
+  }
+}

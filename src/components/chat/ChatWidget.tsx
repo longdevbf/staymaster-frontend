@@ -201,7 +201,7 @@ export function ChatWidget() {
     <>
       {open && (
         <div
-          className="fixed z-50 bottom-24 right-4 left-4 sm:left-auto sm:w-[380px] h-[70vh] sm:h-[560px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+          className="fixed z-50 bottom-[calc(6rem+var(--bottom-bar))] right-4 left-4 sm:left-auto sm:w-[380px] h-[70vh] sm:h-[560px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
           role="dialog"
           aria-label={title}
         >
@@ -359,7 +359,7 @@ export function ChatWidget() {
 
       <button
         onClick={toggle}
-        className="fixed z-50 bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-white shadow-2xl shadow-primary/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+        className="fixed z-50 bottom-[calc(1.5rem+var(--bottom-bar))] right-6 h-14 w-14 rounded-full bg-primary text-white shadow-2xl shadow-primary/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
         aria-label={open ? "Đóng trợ lý" : "Mở trợ lý StayMaster"}
         aria-expanded={open}
       >

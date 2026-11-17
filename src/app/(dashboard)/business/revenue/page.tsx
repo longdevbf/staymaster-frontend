@@ -19,7 +19,7 @@ function Card({ icon, tone, label, value, hint }: { icon: string; tone: string; 
         <span className={`material-symbols-outlined text-[20px] ${tone}`}>{icon}</span>
         <p className="text-sm font-semibold text-slate-500">{label}</p>
       </div>
-      <p className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums break-words">{value}</p>
+      <p title={value} className="text-xl 2xl:text-2xl font-black text-slate-900 tabular-nums whitespace-nowrap overflow-hidden text-ellipsis">{value}</p>
       {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
     </div>
   );

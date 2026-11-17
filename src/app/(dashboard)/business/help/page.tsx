@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { normalizeText } from "@/lib/text";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "@/lib/site";
+import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 
 type Block =
   | { kind: "p"; text: string }
@@ -225,8 +226,8 @@ export default function BusinessHelpCenter() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-indigo-700 p-6 sm:p-10">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+      <header className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 sm:p-10">
+        <PhotoBackdrop variant="band" offset={2} />
         <div className="relative">
           <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">Trợ giúp cho chủ nhà</h1>
           <p className="mt-2 max-w-xl text-sm font-medium text-white/85 sm:text-base">

@@ -16,8 +16,15 @@ import { confirmDialog } from "@/components/ui/dialog";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import { HoldCountdown, holdDeadline, useHoldRemaining } from "@/components/customer/HoldCountdown";
 
-type Filter = "all" | BookingStatus;
-const FILTERS: Filter[] = ["all", "pending", "confirmed", "checked_in", "completed", "cancelled"];
+type Group = "upcoming" | "completed" | "cancelled" | "all";
+const GROUPS: { key: Group; label: string; statuses: BookingStatus[] | null }[] = [
+  { key: "upcoming", label: "Sắp tới", statuses: ["pending", "confirmed", "checked_in"] },
+  { key: "completed", label: "Đã ở", statuses: ["completed"] },
+  { key: "cancelled", label: "Đã huỷ", statuses: ["cancelled"] },
+  { key: "all", label: "Tất cả", statuses: null },
+];
+// Trong "Sắp tới": đang ở trước, rồi đơn cần thanh toán, rồi theo ngày nhận phòng
+const UPCOMING_ORDER: Partial<Record<BookingStatus, number>> = { checked_in: 0, pending: 1, confirmed: 2 };
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=800&q=80";
 
 export default function MyBookingsPage() {
@@ -25,7 +32,7 @@ export default function MyBookingsPage() {
   const { user, loading: authLoading } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [picked, setPicked] = useState<Group | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [reviewing, setReviewing] = useState<Booking | null>(null);
@@ -50,12 +57,23 @@ export default function MyBookingsPage() {
     };
   }, [authLoading, userId, router]);
 
-  const counts = bookings.reduce<Record<string, number>>((acc, b) => {
-    const s = normalizeBookingStatus(b.status);
-    acc[s] = (acc[s] ?? 0) + 1;
-    return acc;
-  }, {});
-  const filteredBookings = bookings.filter(b => filter === "all" || normalizeBookingStatus(b.status) === filter);
+  const inGroup = (b: Booking, g: Group) => {
+    const statuses = GROUPS.find(x => x.key === g)?.statuses;
+    return !statuses || statuses.includes(normalizeBookingStatus(b.status));
+  };
+  const counts = Object.fromEntries(GROUPS.map(g => [g.key, bookings.filter(b => inGroup(b, g.key)).length])) as Record<Group, number>;
+  // Mặc định mở "Sắp tới" nếu có chuyến sắp đi, không thì "Tất cả"
+  const group: Group = picked ?? (loading || counts.upcoming > 0 ? "upcoming" : "all");
+  const filteredBookings = bookings
+    .filter(b => inGroup(b, group))
+    .sort((a, b) => {
+      if (group === "upcoming") {
+        const pa = UPCOMING_ORDER[normalizeBookingStatus(a.status)] ?? 9;
+        const pb = UPCOMING_ORDER[normalizeBookingStatus(b.status)] ?? 9;
+        return pa - pb || a.checkIn.localeCompare(b.checkIn);
+      }
+      return (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || b.id - a.id;
+    });
 
   const patch = (id: number, changes: Partial<Booking>) =>
     setBookings(prev => prev.map(b => (b.id === id ? { ...b, ...changes } : b)));
@@ -102,28 +120,27 @@ export default function MyBookingsPage() {
 
   return (
     <main className="max-w-7xl mx-auto py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Đơn đặt phòng của tôi</h1>
-          <p className="text-slate-500 font-medium">Quản lý các chuyến đi và lịch sử lưu trú của bạn</p>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Đơn đặt phòng của tôi</h1>
+          <p className="text-slate-500 font-medium">Chuyến sắp tới và lịch sử lưu trú của bạn</p>
         </div>
 
-        <div className="flex p-1 bg-slate-100 rounded-2xl overflow-x-auto no-scrollbar max-w-full">
-          {FILTERS.map(f => {
-            const n = f === "all" ? bookings.length : counts[f] ?? 0;
-            return (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
-                  filter === f ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                {f === "all" ? "Tất cả" : BOOKING_STATUS_LABEL[f]}
-                {n > 0 && <span className="ml-1.5 text-xs text-slate-400">{n}</span>}
-              </button>
-            );
-          })}
+        <div role="tablist" className="flex p-1 bg-slate-100 rounded-2xl overflow-x-auto no-scrollbar max-w-full">
+          {GROUPS.map(g => (
+            <button
+              key={g.key}
+              role="tab"
+              aria-selected={group === g.key}
+              onClick={() => setPicked(g.key)}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                group === g.key ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              {g.label}
+              {counts[g.key] > 0 && <span className="ml-1.5 text-xs text-slate-400">{counts[g.key]}</span>}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -146,7 +163,7 @@ export default function MyBookingsPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-3">
           {filteredBookings.map(booking => (
             <BookingCard
               key={booking.id}
@@ -198,123 +215,114 @@ function BookingCard({
   const detailHref = `/my-bookings/${booking.id}`;
 
   return (
-    <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 group">
-      <div className="flex flex-col md:flex-row">
-        <Link href={detailHref} className="block w-full md:w-72 h-48 md:h-auto relative overflow-hidden shrink-0">
+    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow group">
+      <div className="flex gap-4 p-3 sm:p-4">
+        <Link href={detailHref} className="relative block h-24 w-24 sm:h-28 sm:w-40 shrink-0 overflow-hidden rounded-xl bg-slate-100">
           <img
             src={getImageUrl(booking.roomImage) || FALLBACK_IMAGE}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             alt={booking.roomName}
             onError={e => {
               (e.target as HTMLImageElement).src = FALLBACK_IMAGE;
             }}
           />
-          <div className="absolute top-4 left-4">
-            <span className={`px-3 py-1.5 rounded-xl border text-xs font-bold shadow-lg backdrop-blur-md ${BOOKING_STATUS_CLASS[status]}`}>
-              {BOOKING_STATUS_LABEL[status]}
-            </span>
-          </div>
         </Link>
 
-        <div className="flex-1 min-w-0 p-5 sm:p-8 flex flex-col justify-between">
-          <div>
-            <div className="flex flex-wrap justify-between items-start gap-4 mb-4">
-              <div className="min-w-0">
-                <Link href={detailHref} className="text-xl font-black text-slate-900 hover:text-primary transition-colors">
-                  {booking.roomName}
-                </Link>
-                <p className="text-slate-500 text-xs font-bold mt-1">
-                  {[booking.propertyName, `Mã đơn #${booking.id}`].filter(Boolean).join(" · ")}
-                </p>
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`px-2 py-0.5 rounded-lg border text-[11px] font-bold ${BOOKING_STATUS_CLASS[status]}`}>
+                  {BOOKING_STATUS_LABEL[status]}
+                </span>
+                <span className="text-xs font-bold text-slate-400">#{booking.id}</span>
               </div>
-              <div className="text-right">
-                <p className="text-2xl font-black text-slate-900">{formatVnd(booking.totalPrice)}</p>
-                <p className="text-xs font-bold text-slate-400">Tổng chi trả</p>
-              </div>
+              <Link href={detailHref} className="mt-1 block truncate text-base sm:text-lg font-black text-slate-900 hover:text-primary transition-colors">
+                {booking.roomName}
+              </Link>
+              {booking.propertyName && <p className="truncate text-xs font-bold text-slate-500">{booking.propertyName}</p>}
             </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 p-4 sm:p-6 bg-slate-50 rounded-2xl border border-slate-100">
-              <Info label="Nhận phòng" value={formatDate(booking.checkIn)} />
-              <Info label="Trả phòng" value={formatDate(booking.checkOut)} />
-              <Info label="Số đêm" value={`${booking.nights} đêm`} />
-              <Info label="Ngày đặt" value={formatDate(booking.createdAt)} />
+            <div className="hidden sm:block text-right shrink-0">
+              <p className="text-lg font-black text-slate-900">{formatVnd(booking.totalPrice)}</p>
+              <p className="text-[11px] font-bold text-slate-400">Tổng chi trả</p>
             </div>
-
-            {status === "pending" && <HoldCountdown deadline={deadline} className="mt-4" />}
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-3 items-center justify-between">
-            <Link href={detailHref} className="text-sm font-bold text-primary hover:underline flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-lg">receipt_long</span>
-              Xem chi tiết
-            </Link>
-
-            <div className="flex flex-wrap gap-2 sm:gap-3">
-              {status === "completed" &&
-                (booking.reviewId ? (
-                  <span className="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-700 text-sm font-bold flex items-center gap-1">
-                    Đã đánh giá
-                    <span className="material-symbols-outlined text-base text-amber-400" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                    {booking.reviewStars ?? ""}
-                  </span>
-                ) : (
-                  <button
-                    onClick={onReview}
-                    className="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-900 text-sm font-bold hover:bg-amber-300 transition-colors flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-base">rate_review</span>
-                    Viết đánh giá
-                  </button>
-                ))}
-              {status === "completed" && (
-                <button
-                  onClick={onInvoice}
-                  disabled={downloading}
-                  className="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50 transition-colors disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  <span className="material-symbols-outlined text-base">picture_as_pdf</span>
-                  {downloading ? "Đang tải..." : "Hoá đơn PDF"}
-                </button>
-              )}
-              {status === "pending" && (
-                <button
-                  onClick={onCancel}
-                  disabled={cancelling}
-                  className="px-4 py-2.5 rounded-xl border-2 border-red-100 text-red-500 text-sm font-bold hover:bg-red-50 transition-colors disabled:opacity-50"
-                >
-                  {cancelling ? "Đang huỷ..." : "Huỷ đơn"}
-                </button>
-              )}
-              {status === "pending" && !expired && (
-                <Link
-                  href={`/booking/payment?bookingId=${booking.id}`}
-                  className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors flex items-center gap-1.5 shadow-lg shadow-primary/20"
-                >
-                  <span className="material-symbols-outlined text-base">qr_code_2</span>
-                  Thanh toán
-                </Link>
-              )}
-              {(status === "cancelled" || (status === "pending" && expired)) && (
-                <Link
-                  href={`/rooms/${booking.roomId}`}
-                  className="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50 transition-colors"
-                >
-                  Đặt lại
-                </Link>
-              )}
-            </div>
-          </div>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-700">
+            <span className="material-symbols-outlined text-base text-slate-400">calendar_month</span>
+            {formatDate(booking.checkIn)} → {formatDate(booking.checkOut)}
+            <span className="hidden sm:inline font-medium text-slate-400">· {booking.nights} đêm</span>
+          </p>
+          <p className="sm:hidden mt-1 text-sm">
+            <span className="font-medium text-slate-400">{booking.nights} đêm · </span>
+            <span className="font-black text-slate-900">{formatVnd(booking.totalPrice)}</span>
+          </p>
         </div>
       </div>
-    </div>
-  );
-}
 
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-bold text-slate-400 mb-1">{label}</p>
-      <p className="text-sm font-bold text-slate-900">{value}</p>
+      {status === "pending" && <HoldCountdown deadline={deadline} className="mx-3 sm:mx-4 mb-3" />}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-3 sm:px-4 py-2.5">
+        <Link href={detailHref} className="text-sm font-bold text-primary hover:underline flex items-center gap-1">
+          <span className="material-symbols-outlined text-lg">receipt_long</span>
+          Chi tiết
+        </Link>
+
+        <div className="flex flex-wrap gap-2">
+          {status === "completed" &&
+            (booking.reviewId ? (
+              <span className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 text-sm font-bold flex items-center gap-1">
+                Đã đánh giá
+                <span className="material-symbols-outlined text-base text-amber-400" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                {booking.reviewStars ?? ""}
+              </span>
+            ) : (
+              <button
+                onClick={onReview}
+                className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-sm font-bold hover:bg-amber-300 transition-colors flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-base">rate_review</span>
+                Viết đánh giá
+              </button>
+            ))}
+          {status === "completed" && (
+            <button
+              onClick={onInvoice}
+              disabled={downloading}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-bold hover:bg-slate-50 transition-colors disabled:opacity-50 flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+              {downloading ? "Đang tải..." : "Hoá đơn"}
+            </button>
+          )}
+          {status === "pending" && (
+            <button
+              onClick={onCancel}
+              disabled={cancelling}
+              className="px-3 py-1.5 rounded-lg border border-red-100 bg-white text-red-500 text-sm font-bold hover:bg-red-50 transition-colors disabled:opacity-50"
+            >
+              {cancelling ? "Đang huỷ..." : "Huỷ đơn"}
+            </button>
+          )}
+          {status === "pending" && !expired && (
+            <Link
+              href={`/booking/payment?bookingId=${booking.id}`}
+              className="px-4 py-1.5 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-base">qr_code_2</span>
+              Thanh toán
+            </Link>
+          )}
+          {(status === "cancelled" || (status === "pending" && expired)) && (
+            <Link
+              href={`/rooms/${booking.roomId}`}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-bold hover:bg-slate-50 transition-colors"
+            >
+              Đặt lại
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

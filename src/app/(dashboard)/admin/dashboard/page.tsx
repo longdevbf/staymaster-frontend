@@ -128,7 +128,7 @@ function KpiCard({ icon, tone, label, value, hint }: { icon: string; tone: strin
         <span className="material-symbols-outlined">{icon}</span>
       </span>
       <p className="text-slate-500 text-sm font-medium">{label}</p>
-      <p className="text-xl md:text-2xl font-black text-slate-900 mt-1 break-words">{value}</p>
+      <p title={value} className="text-xl 2xl:text-2xl font-black text-slate-900 mt-1 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">{value}</p>
       {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useEffect, useMemo, useState } from 'react';
+import React, { use, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import type { BookedRange, PriceQuote, Room, RoomReviews } from '@/types/api';
@@ -20,6 +20,15 @@ import { RoomReviewsSection } from '@/components/reviews/RoomReviewsSection';
 import { LocationCard } from '@/components/customer/LocationCard';
 import { QuoteRows } from '@/components/customer/PriceRows';
 import { useMediaQuery } from '@/components/customer/useMediaQuery';
+import { SectionNav } from '@/components/customer/SectionNav';
+
+const SECTIONS = [
+  { id: 'overview', label: 'Tổng quan' },
+  { id: 'amenities', label: 'Tiện nghi' },
+  { id: 'reviews', label: 'Đánh giá' },
+  { id: 'location', label: 'Vị trí' },
+  { id: 'ask', label: 'Hỏi chủ nhà' },
+] as const;
 
 const REVIEW_PAGE_SIZE = 5;
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1470&q=80';
@@ -66,6 +75,7 @@ export default function RoomDetailPage({
   const [dates, setDates] = useState(() => initialDates(query));
   const [guests, setGuests] = useState(() => Math.max(1, Math.floor(Number(firstValue(query.guests))) || 1));
   const [pickerOpen, setPickerOpen] = useState(false);
+  const bookingForm = useRef<HTMLFormElement>(null);
   const [quoteState, setQuoteState] = useState<{ key: string; quote?: PriceQuote; error?: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const [question, setQuestion] = useState('');
@@ -234,7 +244,7 @@ export default function RoomDetailPage({
   const thumbs = (room.imageUrls || []).filter(u => u !== room.mainImageUrl);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 pt-8 pb-20 bg-white">
+    <main className="max-w-7xl mx-auto px-4 pt-8 pb-28 lg:pb-20 bg-white">
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-2 leading-tight">{room.name}</h1>
@@ -303,6 +313,8 @@ export default function RoomDetailPage({
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
            <div className="lg:col-span-2 min-w-0">
+              <SectionNav items={SECTIONS} />
+              <section id="overview" className="scroll-mt-32">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 py-8 border-b border-slate-100 mb-8">
                  <Feature icon="groups" text={`Tối đa ${room.capacity} khách`} />
                  <Feature icon="king_bed" text={`${room.bedCount || 1} giường`} />
@@ -325,8 +337,9 @@ export default function RoomDetailPage({
                     </div>
                  )}
               </div>
+              </section>
 
-              <div className="mb-12 border-t border-slate-100 pt-10">
+              <section id="amenities" className="mb-12 border-t border-slate-100 pt-10 scroll-mt-32">
                 <h2 className="text-2xl font-black text-slate-900 mb-6">Tiện nghi chính</h2>
                 {room.amenities && room.amenities.length > 0 ? (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-4">
@@ -342,7 +355,7 @@ export default function RoomDetailPage({
                 ) : (
                   <p className="text-slate-400 font-medium">Chủ nhà chưa cập nhật tiện nghi cho phòng này.</p>
                 )}
-              </div>
+              </section>
 
               <RoomReviewsSection
                 key={roomId}
@@ -352,12 +365,12 @@ export default function RoomDetailPage({
                 className="mb-12 border-t border-slate-100 pt-10"
               />
 
-              <section id="location" className="mb-12 border-t border-slate-100 pt-10 scroll-mt-28">
+              <section id="location" className="mb-12 border-t border-slate-100 pt-10 scroll-mt-32">
                 <h2 className="text-2xl font-black text-slate-900 mb-6">Vị trí</h2>
                 <LocationCard lat={room.latitude} lng={room.longitude} address={address} title={room.propertyName || room.name} />
               </section>
 
-              <div className="mb-12 border-t border-slate-100 pt-10">
+              <section id="ask" className="mb-12 border-t border-slate-100 pt-10 scroll-mt-32">
                 <h2 className="text-2xl font-black text-slate-900 mb-2">Hỏi chủ nhà</h2>
                 <p className="text-slate-500 font-medium mb-4">Chủ nhà trả lời ngay trong khung chat ở góc dưới màn hình (kèm email). Bạn cũng có thể hỏi trợ lý AI trước.</p>
                 <form onSubmit={askHost} className="space-y-3">
@@ -377,12 +390,12 @@ export default function RoomDetailPage({
                     {!user ? 'Đăng nhập để hỏi' : asking ? 'Đang gửi...' : 'Gửi câu hỏi'}
                   </button>
                 </form>
-              </div>
+              </section>
            </div>
 
            {/* Booking Sidebar */}
            <div className="relative">
-              <div className="sticky top-28 p-5 sm:p-8 rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-indigo-500/10">
+              <div id="booking" className="sticky top-32 scroll-mt-24 p-5 sm:p-8 rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-indigo-500/10">
                  <div className="flex flex-wrap justify-between items-start gap-2 mb-6">
                     <div>
                        <span className="text-2xl font-black text-slate-900">{formatVnd(room.basePrice)}</span>
@@ -394,7 +407,7 @@ export default function RoomDetailPage({
                     <div className="text-xs font-bold text-slate-500">{ratingBadge}</div>
                  </div>
 
-                 <form onSubmit={handleBooking} className="space-y-4">
+                 <form ref={bookingForm} onSubmit={handleBooking} className="space-y-4">
                     <div className="relative">
                       <div className="border border-slate-200 rounded-2xl divide-y divide-slate-200">
                          <button
@@ -478,6 +491,44 @@ export default function RoomDetailPage({
                  )}
               </div>
            </div>
+        </div>
+
+        {/* Điện thoại: thanh đặt phòng luôn ở đáy màn hình, không phải cuộn xuống cuối trang */}
+        <div className="has-bottom-bar lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              {quote ? (
+                <>
+                  <p className="text-base font-black text-slate-900">{formatVnd(quote.total)}</p>
+                  <p className="truncate text-xs font-bold text-slate-500">
+                    {quote.nights} đêm · {formatDate(dates.checkIn)} – {formatDate(dates.checkOut)}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-base font-black text-slate-900">
+                    {formatVnd(room.basePrice)}<span className="text-xs font-bold text-slate-500">/đêm</span>
+                  </p>
+                  <p className="text-xs font-bold text-slate-500">Chọn ngày để xem tổng giá</p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={checking}
+              onClick={() => {
+                if (quote) {
+                  bookingForm.current?.requestSubmit();
+                  return;
+                }
+                setPickerOpen(true);
+                document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="shrink-0 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-white shadow-lg shadow-primary/25 disabled:opacity-50"
+            >
+              {quote ? (checking ? 'Đang kiểm tra...' : 'Đặt phòng') : 'Chọn ngày'}
+            </button>
+          </div>
         </div>
       </main>
   );

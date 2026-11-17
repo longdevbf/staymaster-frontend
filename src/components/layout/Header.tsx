@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { getImageUrl } from "@/lib/image-utils";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { roleLabel } from "@/lib/roles";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { TOGGLE_SIDEBAR_EVENT } from "@/components/layout/Sidebar";
@@ -50,13 +50,7 @@ export function Header() {
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{roleLabel(user?.role)}</span>
         </div>
 
-        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold overflow-hidden border border-primary/20">
-          {user?.avatar ? (
-            <img src={getImageUrl(user.avatar) ?? undefined} className="w-full h-full object-cover" alt="Ảnh đại diện" />
-          ) : (
-            user?.fullName?.charAt(0).toUpperCase() || 'U'
-          )}
-        </div>
+        <UserAvatar name={user?.fullName || user?.email} src={user?.avatar} className="h-10 w-10 rounded-xl text-base" />
       </div>
     </header>
   );

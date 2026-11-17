@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getImageUrl } from "@/lib/image-utils";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { roleLabel } from "@/lib/roles";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
@@ -79,9 +79,7 @@ export function PublicHeader() {
                     <span className="text-xs font-bold text-slate-900">{user.fullName || user.email}</span>
                     <span className="text-[10px] text-slate-500 uppercase tracking-wider">{roleLabel(user.role)}</span>
                   </div>
-                  <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20 overflow-hidden ring-offset-2 ring-primary/20 transition-all focus:ring-2">
-                    {user.avatar ? <img src={getImageUrl(user.avatar) ?? undefined} alt="Ảnh đại diện" className="w-full h-full object-cover" /> : (user.fullName?.charAt(0) || 'U')}
-                  </div>
+                  <UserAvatar name={user.fullName || user.email} src={user.avatar} className="h-9 w-9 rounded-lg text-sm" />
                 </button>
 
                 {isDropdownOpen && (

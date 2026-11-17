@@ -27,7 +27,7 @@ function KpiCard({ icon, label, value, hint, tone = "bg-primary/10 text-primary"
         <span className="material-symbols-outlined">{icon}</span>
       </span>
       <p className="text-sm text-slate-500 font-medium">{label}</p>
-      <p className="text-xl md:text-2xl font-black text-slate-900 mt-1 break-words">{value}</p>
+      <p title={value} className="text-xl 2xl:text-2xl font-black text-slate-900 mt-1 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">{value}</p>
       {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
     </div>
   );
@@ -40,6 +40,7 @@ export default function AdminFinanceOverview() {
   const [summary, setSummary] = useState<AdminFinanceSummary | null>(null);
   const [processing, setProcessing] = useState<Payout | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [view, setView] = useState<"payouts" | "transactions">("payouts");
 
   useEffect(() => {
     let alive = true;
@@ -110,17 +111,38 @@ export default function AdminFinanceOverview() {
       </div>
 
       <section className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <h2 className="text-lg font-black text-slate-900">Yêu cầu rút tiền của chủ nhà</h2>
-            <p className="text-sm text-slate-500">Chuyển khoản cho chủ nhà rồi bấm “Xử lý” để ghi nhận.</p>
+        <div className="px-3 sm:px-5 pt-2 border-b border-slate-100 flex flex-wrap justify-between items-end gap-x-3">
+          <div role="tablist" className="flex gap-1 overflow-x-auto no-scrollbar">
+            {([
+              ["payouts", "Yêu cầu rút tiền", pending.length],
+              ["transactions", "Giao dịch gần đây", 0],
+            ] as const).map(([key, label, badge]) => (
+              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}
+                className={`shrink-0 whitespace-nowrap flex items-center gap-2 border-b-2 -mb-px px-3 py-3 text-sm font-bold transition-colors ${
+                  view === key ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+                {label}
+                {badge > 0 && <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">{badge}</span>}
+              </button>
+            ))}
           </div>
-          {pending.length > 0 && (
-            <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">
-              {pending.length} cần xử lý · {formatVnd(pendingAmount)}
-            </span>
-          )}
+          <div className="py-2">
+            {view === "payouts" ? (
+              pending.length > 0 && (
+                <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">
+                  {pending.length} cần xử lý · {formatVnd(pendingAmount)}
+                </span>
+              )
+            ) : (
+              <button type="button" onClick={exportTransactionsCsv} disabled={!transactions.length}
+                className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 disabled:opacity-50">
+                <span className="material-symbols-outlined text-sm">download</span> Xuất CSV
+              </button>
+            )}
+          </div>
         </div>
+        {view === "payouts" ? (
+        <>
+        <p className="px-5 pt-3 text-sm text-slate-500">Chuyển khoản cho chủ nhà rồi bấm “Xử lý” để ghi nhận.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
@@ -189,19 +211,8 @@ export default function AdminFinanceOverview() {
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <h2 className="text-lg font-black text-slate-900">Giao dịch gần đây</h2>
-            <p className="text-sm text-slate-500">Các đơn mới nhất trên hệ thống.</p>
-          </div>
-          <button type="button" onClick={exportTransactionsCsv} disabled={!transactions.length}
-            className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 disabled:opacity-50">
-            <span className="material-symbols-outlined text-sm">download</span> Xuất CSV
-          </button>
-        </div>
+        </>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
@@ -243,6 +254,7 @@ export default function AdminFinanceOverview() {
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {processing && <PayoutProcessModal key={processing.id} payout={processing} onClose={closeModal} onDone={afterProcess} />}

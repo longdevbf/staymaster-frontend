@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { AuthService } from "@/services/auth.service";
 import { ApiError } from "@/lib/api-client";
-import { usePublicSettings } from "@/lib/settings";
+import { percent, usePublicSettings } from "@/lib/settings";
+import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 
 type ViewMode = "login" | "register_c" | "register_b";
 
@@ -116,7 +117,39 @@ function LoginRegistration() {
 
   return (
     <main className="flex-1 flex items-center justify-center p-4 sm:p-12">
-      <div className="w-full max-w-[520px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="w-full max-w-[520px] lg:max-w-[1040px] lg:grid lg:grid-cols-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        {/* Máy tính: nửa trái là ảnh chỗ nghỉ + vài lợi ích ngắn */}
+        <aside className="relative hidden lg:flex flex-col justify-end p-10 min-h-[560px] overflow-hidden">
+          <PhotoBackdrop variant="panel" offset={viewMode === "register_b" ? 3 : 0} />
+          <div className="relative text-white">
+            <p className="text-xs font-black uppercase tracking-wider text-sky-300">
+              {viewMode === "register_b" ? "Dành cho chủ nhà" : "StayMaster"}
+            </p>
+            <p className="mt-2 text-3xl font-black leading-tight">
+              {viewMode === "register_b" ? "Đăng phòng miễn phí, nhận khách khắp Việt Nam" : "Nhà nghỉ, khách sạn, homestay khắp Việt Nam"}
+            </p>
+            <ul className="mt-5 space-y-2.5 text-sm font-medium text-white/90">
+              {(viewMode === "register_b"
+                ? [
+                    "Phòng mới được StayMaster duyệt rồi mới hiện cho khách",
+                    `Phí dịch vụ ${percent(settings.serviceFeeRate)} cộng vào hoá đơn của khách`,
+                    "Rút tiền về tài khoản ngân hàng của bạn",
+                  ]
+                : [
+                    "Giá hiện đủ phí và thuế trước khi đặt",
+                    "Chuyển khoản VietQR, đơn tự xác nhận khi nhận đủ tiền",
+                    "Hỏi trợ lý AI hoặc nhắn chủ nhà ngay trên web",
+                  ]
+              ).map(text => (
+                <li key={text} className="flex items-start gap-2">
+                  <span className="material-symbols-outlined text-lg text-emerald-300">check_circle</span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+        <div className="min-w-0">
         <div className="p-6 sm:p-8 border-b border-slate-200">
           <h1 className="text-3xl font-extrabold text-slate-900 mb-2">
             {viewMode === "login" ? "Chào mừng quay lại" : viewMode === "register_b" ? "Đăng ký làm chủ nhà" : "Tham gia StayMaster"}
@@ -298,6 +331,7 @@ function LoginRegistration() {
               </p>
             )}
           </div>
+        </div>
         </div>
       </div>
     </main>
