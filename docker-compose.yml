@@ -1,0 +1,22 @@
+# StayMaster frontend trên VPS (Next.js standalone), đứng sau nginx/Caddy của máy.
+#   cp .env.example .env    # điền NEXT_PUBLIC_API_URL, WEB_PORT
+#   docker compose up -d --build
+# Đổi .env thì phải build lại (--build): biến NEXT_PUBLIC_* gắn vào lúc build.
+name: staymaster-web
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Đặt NEXT_PUBLIC_API_URL trong .env}
+        NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
+        NEXT_PUBLIC_SUPPORT_PHONE: ${NEXT_PUBLIC_SUPPORT_PHONE:-}
+    image: staymaster-web
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    # Chỉ mở cho máy VPS (reverse proxy); không mở thẳng ra Internet
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    mem_limit: 512m
+    restart: unless-stopped

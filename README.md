@@ -30,7 +30,17 @@ npm run dev                  # http://localhost:8081
 | Biến                    | Ý nghĩa                                                             |
 | ----------------------- | ------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL`   | URL backend, gồm hậu tố `/api`. Mặc định `https://staymaster.somee.com/api` |
+| `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_PHONE` | Liên hệ hỗ trợ trên trang Quên mật khẩu, Liên hệ (tuỳ chọn) |
 | `NEXT_PUBLIC_DEV_TOKEN` | Chỉ dùng khi dev: token gửi kèm khi chưa đăng nhập. Không đặt ở production. |
+
+## Chạy bằng Docker (VPS)
+
+```bash
+cp .env.example .env    # NEXT_PUBLIC_API_URL, WEB_PORT
+docker compose up -d --build   # http://127.0.0.1:${WEB_PORT}, đặt nginx/Caddy phía trước để có https
+```
+
+Biến `NEXT_PUBLIC_*` được gắn lúc build: đổi `.env` thì phải build lại. Chi tiết: `DEPLOY.md` của repo backend.
 
 ## Cấu trúc
 

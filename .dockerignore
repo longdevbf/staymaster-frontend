@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+build
+coverage
+.git
+.vercel
+.env*
+!.env.example
+*.tsbuildinfo
+docs
+Dockerfile
+docker-compose.yml
+.dockerignore
+.DS_Store
