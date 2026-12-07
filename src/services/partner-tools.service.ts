@@ -2,7 +2,7 @@ import { fetchClient } from "@/lib/api-client";
 import type { CalendarBlock, PartnerCalendar, PartnerRevenueReport } from "@/types/api";
 
 export const PartnerToolsService = {
-  /** Tiền chủ nhà nhận theo tháng trả phòng (đã trừ phí dịch vụ) */
+  /** Tiền chủ nhà nhận theo tháng trả phòng (tiền phòng + thuế, không gồm phí dịch vụ khách trả) */
   revenueReport(months = 12) {
     return fetchClient<PartnerRevenueReport>(`/partner/revenue-report?months=${months}`);
   },

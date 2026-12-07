@@ -128,7 +128,7 @@ export default function BusinessPaymentsEarnings() {
           <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">Số dư &amp; rút tiền</h1>
             <p className="text-slate-500 mt-1">
-              Mọi số tiền ở đây là tiền bạn nhận, đã trừ phí dịch vụ StayMaster ({percent(settings.serviceFeeRate)} tiền phòng).
+              Mọi số tiền ở đây là tiền bạn nhận: tiền phòng + thuế. Phí dịch vụ StayMaster ({percent(settings.serviceFeeRate)} tiền phòng) do khách trả thêm, không trừ vào giá phòng của bạn.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -293,15 +293,15 @@ export default function BusinessPaymentsEarnings() {
                           {p.adminNote && <p className="text-xs text-slate-500 mt-1 max-w-[220px]">{p.adminNote}</p>}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
-                          {p.proofImageUrl ? (
+                          {p.transactionId && <p className="text-slate-600">Mã GD: <b>{p.transactionId}</b></p>}
+                          {p.proofImageUrl && (
                             <button onClick={() => setPreviewImage(getImageUrl(p.proofImageUrl))}
                               className="flex items-center gap-1 text-primary hover:underline font-bold">
                               <span className="material-symbols-outlined text-[18px]">visibility</span>
                               Xem chứng từ
                             </button>
-                          ) : p.transactionId ? (
-                            <span className="text-slate-600">Mã GD: <b>{p.transactionId}</b></span>
-                          ) : (
+                          )}
+                          {!p.transactionId && !p.proofImageUrl && (
                             <span className="text-slate-400">{p.status === "pending" ? "Đang chờ xử lý" : "Không có"}</span>
                           )}
                         </td>

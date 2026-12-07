@@ -43,10 +43,11 @@ const ACTION_LABEL: Record<string, string> = {
   ROOM_BLOCK: "Chặn ngày",
   ROOM_UNBLOCK: "Bỏ chặn ngày",
   SETTINGS_UPDATE: "Sửa cấu hình",
+  USER_RESET_PASSWORD: "Cấp mật khẩu tạm",
 };
 
 const WARN_ACTIONS = new Set(["LOGIN_FAILED", "LOGIN_LOCKED", "USER_DELETE", "USER_LOCK", "ROOM_DELETE", "PAYOUT_PROCESS",
-  "PAYMENT_NEEDS_REFUND", "REVIEW_HIDE", "SETTINGS_UPDATE"]);
+  "PAYMENT_NEEDS_REFUND", "REVIEW_HIDE", "SETTINGS_UPDATE", "USER_RESET_PASSWORD"]);
 
 function pretty(json?: string | null) {
   if (!json) return null;

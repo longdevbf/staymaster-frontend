@@ -190,6 +190,8 @@ export function ChatWidget() {
   };
 
   const otherSide = conversation?.target === "admin" ? "Hỗ trợ StayMaster" : "Chủ nhà";
+  /** Dạng viết giữa câu ("đang chờ chủ nhà…"), giữ hoa tên StayMaster */
+  const otherSideInline = conversation?.target === "admin" ? "bộ phận hỗ trợ StayMaster" : "chủ nhà";
   const title = mode.kind === "thread"
     ? (conversation ? `${otherSide}${conversation.target === "partner" && conversation.hostName ? ` · ${conversation.hostName}` : ""}` : "Đang mở cuộc trò chuyện…")
     : mode.kind === "list" ? "Tin nhắn của bạn" : "Trợ lý StayMaster";
@@ -282,7 +284,7 @@ export function ChatWidget() {
                 <>
                   <p className="text-[11px] text-center text-slate-500 bg-white border border-slate-200 rounded-xl px-3 py-2">
                     {conversation.source === "chatbot" ? "Trợ lý AI đã chuyển câu hỏi của bạn. " : ""}
-                    Bạn đang nhắn trực tiếp với {otherSide.toLowerCase()}. Câu trả lời hiện ở đây, bạn nhận thông báo khi có tin mới.
+                    Bạn đang nhắn trực tiếp với {otherSideInline}. Câu trả lời hiện ở đây, bạn nhận thông báo khi có tin mới.
                   </p>
                   {conversation.messages.map(m => (
                     <div key={m.id} className={`flex ${m.sender === "customer" ? "justify-end" : "justify-start"}`}>
@@ -302,7 +304,7 @@ export function ChatWidget() {
                     </div>
                   ))}
                   {conversation.status === "open" && (
-                    <p className="text-[11px] text-center text-slate-400">Đang chờ {otherSide.toLowerCase()} trả lời…</p>
+                    <p className="text-[11px] text-center text-slate-400">Đang chờ {otherSideInline} trả lời…</p>
                   )}
                 </>
               )
@@ -344,7 +346,7 @@ export function ChatWidget() {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 maxLength={mode.kind === "thread" ? 2000 : 1000}
-                placeholder={mode.kind === "thread" ? `Nhắn cho ${otherSide.toLowerCase()}...` : roomId ? "Hỏi về phòng này..." : "Ví dụ: phòng ở Đà Nẵng dưới 1 triệu"}
+                placeholder={mode.kind === "thread" ? `Nhắn cho ${otherSideInline}...` : roomId ? "Hỏi về phòng này..." : "Ví dụ: phòng ở Đà Nẵng dưới 1 triệu"}
                 className="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 aria-label="Tin nhắn"
               />

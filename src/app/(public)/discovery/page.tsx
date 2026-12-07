@@ -208,6 +208,18 @@ function CustomerDiscovery() {
     };
   }, [sp]);
 
+  // Quay về gợi ý thường (không theo vị trí)
+  const resetRecommendations = () => {
+    setLocating(true);
+    StatisticsService.getRoomRecommendations()
+      .then(data => {
+        setRecommendations(data);
+        setNearMe(false);
+      })
+      .catch(() => toast.error("Không tải được gợi ý, vui lòng thử lại"))
+      .finally(() => setLocating(false));
+  };
+
   // Gợi ý theo vị trí hiện tại: chỉ hỏi quyền khi người dùng bấm nút
   const recommendNearMe = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -599,7 +611,17 @@ function CustomerDiscovery() {
                 <span className="material-symbols-outlined text-primary">auto_awesome</span>
                 <h3 className="text-lg font-black text-slate-900">{nearMe ? "Gợi ý gần bạn" : "Gợi ý cho bạn"}</h3>
               </div>
-              {!nearMe && (
+              {nearMe ? (
+                <button
+                  type="button"
+                  onClick={resetRecommendations}
+                  disabled={locating}
+                  className="flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-primary hover:underline disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-base">close</span>
+                  Bỏ lọc gần tôi
+                </button>
+              ) : (
                 <button
                   type="button"
                   onClick={recommendNearMe}

@@ -180,14 +180,17 @@ export default function PartnerCalendarPage() {
                 const state = roomState(room);
                 return (
                   <div key={room.id} className="flex border-b border-slate-100 last:border-b-0">
-                    <div className="sticky left-0 z-20 bg-white w-32 md:w-48 shrink-0 px-3 py-2 border-r border-slate-100 min-w-0">
+                    {/* Cao đúng bằng hàng ô ngày (h-16): nhãn trạng thái nằm cùng dòng với mã phòng */}
+                    <div className="sticky left-0 z-20 bg-white w-32 md:w-48 h-16 shrink-0 px-3 border-r border-slate-100 min-w-0 flex flex-col justify-center overflow-hidden">
                       <p className="text-sm font-bold text-slate-900 truncate" title={room.name}>{room.name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{room.roomCode}</p>
-                      {state !== "visible" && (
-                        <span className={`inline-block mt-0.5 px-1.5 py-px rounded border text-[10px] font-bold ${ROOM_STATE_CLASS[state]}`}>
-                          {ROOM_STATE_LABEL[state]}
-                        </span>
-                      )}
+                      <p className="flex items-center gap-1 min-w-0 text-[11px] text-slate-500">
+                        <span className="truncate">{room.roomCode}</span>
+                        {state !== "visible" && (
+                          <span className={`shrink-0 px-1.5 py-px rounded border text-[10px] font-bold leading-tight ${ROOM_STATE_CLASS[state]}`}>
+                            {ROOM_STATE_LABEL[state]}
+                          </span>
+                        )}
+                      </p>
                     </div>
 
                     <div className="relative h-16" style={{ width: cell * days }}>

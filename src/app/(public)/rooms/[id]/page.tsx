@@ -372,7 +372,7 @@ export default function RoomDetailPage({
 
               <section id="ask" className="mb-12 border-t border-slate-100 pt-10 scroll-mt-32">
                 <h2 className="text-2xl font-black text-slate-900 mb-2">Hỏi chủ nhà</h2>
-                <p className="text-slate-500 font-medium mb-4">Chủ nhà trả lời ngay trong khung chat ở góc dưới màn hình (kèm email). Bạn cũng có thể hỏi trợ lý AI trước.</p>
+                <p className="text-slate-500 font-medium mb-4">Chủ nhà trả lời ngay trong khung chat ở góc dưới màn hình, bạn nhận thông báo khi có trả lời. Bạn cũng có thể hỏi trợ lý AI trước.</p>
                 <form onSubmit={askHost} className="space-y-3">
                   <textarea
                     value={question}

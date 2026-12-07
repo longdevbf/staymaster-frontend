@@ -150,6 +150,9 @@ export function RoomEditor({
               <span className={labelCls}>Mô tả</span>
               <textarea rows={3} className={inputCls} value={form.description} onChange={set("description")}
                 placeholder="Không gian, view, giường, phòng tắm..." />
+              <span className={`mt-1 block text-xs ${form.description.trim().length >= 80 ? "text-emerald-600" : "text-slate-500"}`}>
+                {form.description.trim().length}/80 ký tự: nên viết ít nhất 80 ký tự để được duyệt nhanh.
+              </span>
             </label>
 
             <div>

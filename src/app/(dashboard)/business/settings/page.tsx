@@ -28,6 +28,10 @@ const MAX_AVATAR = 5 * 1024 * 1024;
 
 const errText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
+
+/** "Nguyễn Thu Hà" → "NGUYEN THU HA" (tên chủ tài khoản ngân hàng không có dấu) */
+const withoutAccents = (v: string) =>
+  v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/\s+/g, " ").trim().toUpperCase();
 export default function BusinessSettingsPage() {
   return (
     <Suspense fallback={<Spinner />}>
@@ -327,9 +331,10 @@ function BusinessSettings() {
                     </label>
                   </div>
                   <label className="block">
-                    <span className={labelCls}>Tên chủ tài khoản (viết không dấu)</span>
+                    <span className={labelCls}>Tên chủ tài khoản (như trên thẻ, tự bỏ dấu)</span>
                     <input required placeholder="NGUYEN VAN A" className={inputCls} value={bankForm.accountHolder}
-                      onChange={e => setBankForm({ ...bankForm, accountHolder: e.target.value.toUpperCase() })} />
+                      onChange={e => setBankForm({ ...bankForm, accountHolder: e.target.value.toUpperCase() })}
+                      onBlur={e => setBankForm({ ...bankForm, accountHolder: withoutAccents(e.target.value) })} />
                   </label>
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" className="rounded text-primary focus:ring-primary h-4 w-4" checked={bankForm.isPrimary}

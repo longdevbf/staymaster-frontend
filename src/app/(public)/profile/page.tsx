@@ -260,6 +260,7 @@ function ProfileContent() {
                   <input
                     id="newPassword"
                     required
+                    minLength={6}
                     type="password"
                     autoComplete="new-password"
                     className={inputClass}
@@ -272,6 +273,7 @@ function ProfileContent() {
                   <input
                     id="confirmPassword"
                     required
+                    minLength={6}
                     type="password"
                     autoComplete="new-password"
                     className={inputClass}

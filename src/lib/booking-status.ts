@@ -6,7 +6,7 @@ export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   confirmed: "Đã xác nhận",
   checked_in: "Đang lưu trú",
   completed: "Hoàn thành",
-  cancelled: "Đã hủy",
+  cancelled: "Đã huỷ",
 };
 
 export const BOOKING_STATUS_CLASS: Record<BookingStatus, string> = {

@@ -40,8 +40,9 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (f.serviceFeePercent.trim() === "" || !Number.isFinite(fee) || fee < 0 || fee > 50) e.serviceFeePercent = "Nhập từ 0 đến 50.";
   if (f.taxPercent.trim() === "" || !Number.isFinite(tax) || tax < 0 || tax > 30) e.taxPercent = "Nhập từ 0 đến 30.";
   if (f.paymentHoldMinutes.trim() === "" || !Number.isInteger(hold) || hold < 5 || hold > 1440) e.paymentHoldMinutes = "Nhập số phút từ 5 đến 1440.";
-  if (!/^\S+@\S+\.\S+$/.test(f.supportEmail.trim())) e.supportEmail = "Email chưa đúng.";
-  if (!f.supportPhone.trim()) e.supportPhone = "Cần có số điện thoại.";
+  if (!f.supportEmail.trim()) e.supportEmail = "Nhập email hỗ trợ (khách thấy email này khi cần giúp).";
+  else if (!/^\S+@\S+\.\S+$/.test(f.supportEmail.trim())) e.supportEmail = "Email chưa đúng, ví dụ hotro@tenmien.vn.";
+  if (!f.supportPhone.trim()) e.supportPhone = "Nhập số điện thoại hỗ trợ.";
   return e;
 }
 
@@ -162,7 +163,13 @@ export default function AdminSettingsPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (invalid) return;
+    if (invalid) {
+      // Ô lỗi có thể nằm dưới màn hình: báo rõ và cuộn tới ô đầu tiên
+      toast.error(`Chưa lưu: ${Object.values(errors)[0]}`);
+      const first = Object.keys(errors)[0];
+      document.querySelector<HTMLInputElement>(`[data-field="${first}"]`)?.focus();
+      return;
+    }
     if (feeChanged || taxChanged) {
       const parts = [
         feeChanged && `phí dịch vụ ${pct(Number(saved.serviceFeePercent))} → ${pct(num(form.serviceFeePercent))}`,
@@ -213,17 +220,17 @@ export default function AdminSettingsPage() {
             <Field label="Phí dịch vụ" suffix="%" error={shownErrors.serviceFeePercent}
               help="Khách trả thêm khoản này trên tiền phòng; StayMaster giữ lại, chủ nhà không bị trừ.">
               <input type="number" inputMode="decimal" step="0.1" min={0} max={50} value={form.serviceFeePercent}
-                onChange={set("serviceFeePercent")} className={input(shownErrors.serviceFeePercent, true)} aria-label="Phí dịch vụ (%)" />
+                onChange={set("serviceFeePercent")} className={input(shownErrors.serviceFeePercent, true)} aria-label="Phí dịch vụ (%)" data-field="serviceFeePercent" />
             </Field>
             <Field label="Thuế" suffix="%" error={shownErrors.taxPercent}
               help="Tính trên tiền phòng, cộng vào số khách trả và chuyển cho chủ nhà cùng tiền phòng.">
               <input type="number" inputMode="decimal" step="0.1" min={0} max={30} value={form.taxPercent}
-                onChange={set("taxPercent")} className={input(shownErrors.taxPercent, true)} aria-label="Thuế (%)" />
+                onChange={set("taxPercent")} className={input(shownErrors.taxPercent, true)} aria-label="Thuế (%)" data-field="taxPercent" />
             </Field>
             <Field label="Thời gian giữ phòng cho đơn chưa thanh toán" suffix="phút" error={shownErrors.paymentHoldMinutes}
               help="Trong khoảng này phòng được giữ cho khách chuyển khoản; quá giờ đơn tự huỷ để người khác đặt được.">
               <input type="number" inputMode="numeric" step={1} min={5} max={1440} value={form.paymentHoldMinutes}
-                onChange={set("paymentHoldMinutes")} className={input(shownErrors.paymentHoldMinutes, true)} aria-label="Thời gian giữ phòng (phút)" />
+                onChange={set("paymentHoldMinutes")} className={input(shownErrors.paymentHoldMinutes, true)} aria-label="Thời gian giữ phòng (phút)" data-field="paymentHoldMinutes" />
             </Field>
           </div>
 
@@ -232,12 +239,12 @@ export default function AdminSettingsPage() {
             <Field label="Email hỗ trợ" error={shownErrors.supportEmail}
               help="Khách và chủ nhà thấy địa chỉ này khi cần liên hệ StayMaster.">
               <input type="email" value={form.supportEmail} onChange={set("supportEmail")} className={input(shownErrors.supportEmail)}
-                placeholder="support@staymaster.vn" aria-label="Email hỗ trợ" />
+                placeholder="vd: hotro@tenmien.vn" aria-label="Email hỗ trợ" data-field="supportEmail" />
             </Field>
             <Field label="Số điện thoại hỗ trợ" error={shownErrors.supportPhone}
               help="Số hotline hiện cho khách và chủ nhà, ví dụ 1900 1234.">
               <input type="tel" value={form.supportPhone} onChange={set("supportPhone")} className={input(shownErrors.supportPhone)}
-                placeholder="1900 1234" aria-label="Số điện thoại hỗ trợ" />
+                placeholder="vd: 0912 345 678" aria-label="Số điện thoại hỗ trợ" data-field="supportPhone" />
             </Field>
           </div>
 

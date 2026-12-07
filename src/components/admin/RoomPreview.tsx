@@ -40,7 +40,7 @@ export function roomChecks(room: Room): { ok: boolean; label: string; problem: s
   const desc = room.description?.trim().length ?? 0;
   return [
     { ok: photos >= 3, label: `${photos} ảnh phòng`, problem: "Cần thêm ảnh phòng thật, rõ nét (ít nhất 3 ảnh)." },
-    { ok: desc >= 80, label: desc ? "Có mô tả phòng" : "Chưa có mô tả", problem: "Mô tả phòng còn sơ sài, hãy ghi rõ không gian, giường và tiện nghi." },
+    { ok: desc >= 80, label: desc >= 80 ? "Có mô tả phòng" : desc ? `Mô tả ngắn (${desc}/80 ký tự)` : "Chưa có mô tả", problem: "Mô tả phòng còn sơ sài, hãy ghi rõ không gian, giường và tiện nghi." },
     { ok: !!address(room), label: address(room) ? "Có địa chỉ" : "Chưa có địa chỉ", problem: "Cơ sở chưa có địa chỉ đầy đủ." },
     { ok: hasLocation(room), label: hasLocation(room) ? "Có vị trí trên bản đồ" : "Chưa có vị trí trên bản đồ", problem: "Cơ sở chưa ghim vị trí trên bản đồ." },
     { ok: (room.amenities?.length ?? 0) > 0, label: `${room.amenities?.length ?? 0} tiện ích`, problem: "Chưa chọn tiện ích của phòng." },

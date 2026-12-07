@@ -56,6 +56,13 @@ function LoginRegistration() {
   const searchParams = useSearchParams();
   const viewMode = modeFromParam(searchParams.get("mode"));
   const nextParam = searchParams.get("next");
+  // Bị đưa về đây vì phiên đăng nhập không còn dùng được (api-client.ts)
+  const reason = searchParams.get("reason");
+  const sessionNotice = reason === "locked"
+    ? "Tài khoản của bạn đã bị khoá nên đã được đăng xuất. Liên hệ hỗ trợ nếu bạn cần mở khoá."
+    : reason === "expired"
+      ? "Phiên đăng nhập đã hết, vui lòng đăng nhập lại."
+      : null;
   const settings = usePublicSettings();
 
   // Ô này nhận email hoặc số điện thoại khi đăng nhập
@@ -164,6 +171,12 @@ function LoginRegistration() {
         </div>
 
         <div className="p-6 sm:p-8">
+          {!error && sessionNotice && viewMode === "login" && (
+            <div className="mb-6 p-4 rounded-xl text-sm font-semibold flex gap-3 bg-amber-50 text-amber-800" role="status">
+              <span className="material-symbols-outlined text-xl">{reason === "locked" ? "lock" : "schedule"}</span>
+              <p>{sessionNotice}</p>
+            </div>
+          )}
           {error && (
             <div className={`mb-6 p-4 rounded-xl text-sm font-semibold flex gap-3 ${error.locked ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`} role="alert">
               <span className="material-symbols-outlined text-xl">{error.locked ? "lock" : "error"}</span>

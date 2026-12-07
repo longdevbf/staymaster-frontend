@@ -117,7 +117,7 @@ export default function BusinessDashboard() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 mb-8">
         <StatCard icon="payments" tone="bg-blue-100 text-blue-600" label="Đã nhận (sau phí)"
-          value={formatVnd(stats?.totalRevenue)} hint="Tổng tiền các đơn đã hoàn tất, đã trừ phí dịch vụ" />
+          value={formatVnd(stats?.totalRevenue)} hint="Tiền phòng + thuế của các đơn đã hoàn tất (phí dịch vụ do khách trả thêm)" />
         <StatCard icon="calendar_today" tone="bg-purple-100 text-purple-600" label="Đơn đang hoạt động"
           value={String(stats?.activeBookingsCount ?? 0)} />
         <StatCard icon="bed" tone="bg-amber-100 text-amber-600" label="Tỷ lệ lấp đầy hôm nay"

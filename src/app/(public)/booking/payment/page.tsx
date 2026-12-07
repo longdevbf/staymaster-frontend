@@ -389,7 +389,17 @@ function PaymentContent() {
                     <span className="material-symbols-outlined">qr_code_2</span> Chuyển khoản qua VietQR
                   </h3>
                   <div className="mb-4 bg-white p-4 rounded-3xl shadow-lg border-4 border-primary/20">
-                    <img src={qrUrl} alt="Mã VietQR" className="w-48 h-48 rounded-xl" />
+                    {/* Ảnh QR không tải được (mạng chặn qr.sepay.vn...) thì ảnh ẩn đi, hiện câu hướng dẫn chuyển tay ở dưới */}
+                    <div className="relative w-48 h-48 flex items-center justify-center rounded-xl bg-slate-50 px-3 text-center text-xs font-semibold text-slate-500">
+                      Không tải được mã QR. Bạn chuyển khoản theo số tài khoản và nội dung bên dưới nhé.
+                      <img
+                        key={qrUrl}
+                        src={qrUrl}
+                        alt="Mã VietQR"
+                        className="absolute inset-0 w-48 h-48 rounded-xl bg-white"
+                        onError={e => { e.currentTarget.style.display = 'none'; }}
+                      />
+                    </div>
                   </div>
                   <h4 className="font-bold text-slate-900">Quét mã bằng ứng dụng ngân hàng</h4>
                   <div className="bg-slate-100 p-4 rounded-2xl w-full mt-4 space-y-2 text-left">
