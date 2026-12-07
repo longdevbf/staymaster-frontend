@@ -28,7 +28,7 @@ function StatTile({ label, value, hint }: { label: string; value: string; hint?:
   return (
     <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="text-2xl font-extrabold text-slate-900 mt-1">{value}</p>
+      <p title={value} className="text-xl 2xl:text-2xl font-extrabold text-slate-900 mt-1 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">{value}</p>
       {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
     </div>
   );
@@ -111,7 +111,7 @@ export default function AdminRevenueAnalytics() {
   const periodBookings = report?.monthly.reduce((sum, m) => sum + m.bookings, 0) ?? 0;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8">
       <div className="flex flex-col md:flex-row justify-between md:items-end gap-4">
         <div className="space-y-1">
           <h1 className="text-[30px] font-extrabold tracking-tighter text-on-background leading-tight">Báo cáo doanh thu</h1>
@@ -139,7 +139,7 @@ export default function AdminRevenueAnalytics() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatTile label={`Doanh thu ${months} tháng`} value={formatVnd(periodRevenue)} hint={`${periodBookings} đơn`} />
             <StatTile label="Tổng doanh thu" value={formatVnd(report.totalRevenue)} hint="Toàn bộ thời gian" />
             <StatTile label="Giá trị đơn trung bình" value={formatVnd(report.averageBookingValue)} />

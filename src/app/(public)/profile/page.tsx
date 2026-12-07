@@ -60,6 +60,8 @@ function ProfileContent() {
 
   const loadProfile = useCallback(async () => {
     try {
+      // Chưa đăng nhập: trang hiện lời mời đăng nhập, không cần gọi API (tránh lỗi 401)
+      if (!localStorage.getItem("access_token")) return;
       const data = await UserService.getProfile();
       if (data) {
         const fullName = data.fullName || "";
