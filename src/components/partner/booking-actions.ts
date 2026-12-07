@@ -45,20 +45,17 @@ export async function checkOutBooking(b: Booking): Promise<boolean> {
   }
 }
 
-export async function confirmPendingBooking(b: Booking): Promise<boolean> {
-  const ok = await confirmDialog({
-    title: `Xác nhận đơn #${b.id}?`,
-    message:
-      "Đơn đang chờ khách chuyển khoản; hệ thống tự xác nhận khi nhận được tiền. Chỉ xác nhận tay khi bạn chắc chắn khách đã thanh toán.",
-    confirmText: "Xác nhận đơn",
-  });
-  if (!ok) return false;
+/**
+ * Hỏi lại SePay xem khách đã chuyển khoản cho đơn chờ chưa. Đơn chỉ chuyển "Đã xác nhận" khi tiền đã về
+ * đúng số tiền; chủ nhà không xác nhận tay được (tránh cộng doanh thu cho đơn chưa thanh toán).
+ */
+export async function checkPendingPayment(b: Booking): Promise<boolean> {
   try {
     await BookingService.confirmBooking(b.id);
-    toast.success("Đã xác nhận đơn");
+    toast.success(`Đã nhận đủ tiền, đơn #${b.id} đã xác nhận`);
     return true;
   } catch (err) {
-    return fail(err, "Xác nhận thất bại, vui lòng thử lại");
+    return fail(err, "Không kiểm tra được thanh toán, vui lòng thử lại");
   }
 }
 

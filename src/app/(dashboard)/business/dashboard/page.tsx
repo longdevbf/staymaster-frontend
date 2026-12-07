@@ -14,7 +14,7 @@ import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, normalizeBookingStatus } fr
 import type { Booking, PartnerStats } from "@/types/api";
 import { PaymentCountdown } from "@/components/partner/PaymentCountdown";
 import { checkInBlockedReason, checkInChip, dayOf } from "@/components/partner/booking-dates";
-import { cancelBooking, checkInBooking, checkOutBooking, confirmPendingBooking } from "@/components/partner/booking-actions";
+import { cancelBooking, checkInBooking, checkOutBooking, checkPendingPayment } from "@/components/partner/booking-actions";
 import { useToday } from "@/components/partner/use-now";
 
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=400&auto=format&fit=crop";
@@ -162,9 +162,10 @@ export default function BusinessDashboard() {
                       <div className="flex gap-2 shrink-0">
                         {b.status === "pending" && (
                           <>
-                            <button disabled={busy} onClick={() => run(b, confirmPendingBooking)}
+                            <button disabled={busy} onClick={() => run(b, checkPendingPayment)}
+                              title="Hỏi lại SePay xem khách đã chuyển khoản chưa. Đơn chỉ được xác nhận khi đã nhận đủ tiền."
                               className="text-xs font-bold px-3 py-2 rounded-lg bg-primary text-white hover:bg-primary/90 disabled:opacity-50">
-                              Xác nhận
+                              Kiểm tra tiền
                             </button>
                             <button disabled={busy} onClick={() => run(b, x => cancelBooking(x, "Từ chối"))}
                               className="text-xs font-bold px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50">

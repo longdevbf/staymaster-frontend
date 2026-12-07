@@ -87,6 +87,7 @@ const ARTICLES: Article[] = [
         kind: "list",
         items: [
           "Khách chuyển khoản VietQR đúng số tiền với nội dung “BK<mã đơn>”: đơn tự chuyển sang “Đã xác nhận”. Bạn không cần bấm duyệt.",
+          "Khách báo đã chuyển mà đơn vẫn chờ: bấm “Kiểm tra tiền” ở trang Tổng quan để hỏi lại SePay. Đơn chưa nhận đủ tiền thì không xác nhận được.",
           "Quá 30 phút mà chưa nhận được tiền: đơn tự huỷ và phòng mở lại cho khách khác.",
           "Khi chưa thanh toán, khách tự huỷ được đơn của mình.",
         ],
