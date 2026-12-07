@@ -52,8 +52,8 @@
 
   --color-background-light: #f6f6f8;
 
-  --font-display: "Manrope", "sans-serif";
-  --font-sans: "Manrope", "sans-serif";
+  --font-display: "Manrope", sans-serif;
+  --font-sans: "Manrope", sans-serif;
 }
 
 @layer base {

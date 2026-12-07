@@ -12,6 +12,8 @@ export function PublicHeader() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  // Menu điều hướng trên màn hình nhỏ (dưới lg thanh nav ngang bị ẩn)
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,6 +57,16 @@ export function PublicHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(v => !v)}
+            className="lg:hidden flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
+            aria-label={isMenuOpen ? "Đóng menu" : "Mở menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-nav"
+          >
+            <span className="material-symbols-outlined">{isMenuOpen ? "close" : "menu"}</span>
+          </button>
           {user ? (
             <div className="flex items-center gap-4">
               {(user.role?.toLowerCase() === 'partner' || user.role?.toLowerCase() === 'admin') && (
@@ -150,6 +162,42 @@ export function PublicHeader() {
           )}
         </div>
       </div>
+
+      {isMenuOpen && (
+        <nav id="mobile-nav" aria-label="Menu chính" className="lg:hidden border-t border-slate-200 bg-white px-6 py-3">
+          <ul className="flex flex-col">
+            {navLinks.map(link => (
+              <li key={link.name}>
+                <Link
+                  href={link.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={`block rounded-lg px-3 py-3 text-sm font-semibold ${pathname === link.href ? "bg-primary/10 text-primary" : "text-slate-700 hover:bg-slate-50"}`}
+                >
+                  {link.name}
+                </Link>
+              </li>
+            ))}
+            {user && (user.role?.toLowerCase() === "partner" || user.role?.toLowerCase() === "admin") && (
+              <li>
+                <Link
+                  href={user.role?.toLowerCase() === "admin" ? "/admin/dashboard" : "/business/dashboard"}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="block rounded-lg px-3 py-3 text-sm font-semibold text-primary hover:bg-primary/5"
+                >
+                  Trang quản lý
+                </Link>
+              </li>
+            )}
+            {!user && (
+              <li>
+                <Link href="/login" onClick={() => setIsMenuOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  Đăng nhập
+                </Link>
+              </li>
+            )}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

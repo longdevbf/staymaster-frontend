@@ -115,7 +115,7 @@ export default function AdminRevenueAnalytics() {
       <div className="flex flex-col md:flex-row justify-between md:items-end gap-4">
         <div className="space-y-1">
           <h1 className="text-[30px] font-extrabold tracking-tighter text-on-background leading-tight">Báo cáo doanh thu</h1>
-          <p className="text-sm text-slate-500">Doanh thu từ các đơn không bị huỷ, tính theo ngày tạo đơn.</p>
+          <p className="text-sm text-slate-500">Doanh thu từ các đơn đã hoàn tất (khách đã trả phòng), tính theo tháng trả phòng, cùng cách tính với báo cáo của chủ nhà.</p>
         </div>
         <div className="flex p-1 bg-slate-100 rounded-lg" role="group" aria-label="Khoảng thời gian">
           {MONTH_OPTIONS.map(m => (
@@ -182,7 +182,7 @@ export default function AdminRevenueAnalytics() {
           </section>
 
           <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <h2 className="text-lg font-bold text-slate-900 p-6 pb-4">Cơ sở có doanh thu cao nhất</h2>
+            <h2 className="text-lg font-bold text-slate-900 p-6 pb-4">Cơ sở có doanh thu cao nhất ({months} tháng)</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
