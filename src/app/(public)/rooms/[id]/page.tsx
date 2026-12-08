@@ -47,11 +47,18 @@ function initialDates(query: Query) {
   return { checkIn, checkOut };
 }
 
-/** Có đêm nào trong [checkIn, checkOut) đã kín không */
-function overlapsBooked(checkIn: string, checkOut: string, ranges: BookedRange[]) {
-  if (!checkIn || !checkOut) return false;
-  return ranges.some(r => checkIn < r.to.slice(0, 10) && checkOut > r.from.slice(0, 10));
+/** Đêm nào trong [checkIn, checkOut) đã kín: "blocked" nếu chủ nhà chặn ngày, "booked" nếu đã có đơn, null nếu còn trống */
+function overlapsBooked(checkIn: string, checkOut: string, ranges: BookedRange[]): BookedRange['kind'] | null {
+  if (!checkIn || !checkOut) return null;
+  const hits = ranges.filter(r => checkIn < r.to.slice(0, 10) && checkOut > r.from.slice(0, 10));
+  if (hits.length === 0) return null;
+  return hits.some(r => r.kind === 'blocked') ? 'blocked' : 'booked';
 }
+
+const CONFLICT_MESSAGE: Record<BookedRange['kind'], string> = {
+  blocked: 'Chủ nhà tạm ngưng nhận khách trong khoảng ngày này, vui lòng chọn ngày khác',
+  booked: 'Phòng đã kín trong khoảng ngày này, vui lòng chọn ngày khác',
+};
 
 export default function RoomDetailPage({
   params,
@@ -192,7 +199,7 @@ export default function RoomDetailPage({
       return;
     }
     if (conflict) {
-      toast.error('Phòng đã kín trong khoảng ngày này, vui lòng chọn ngày khác');
+      toast.error(CONFLICT_MESSAGE[conflict]);
       setPickerOpen(true);
       return;
     }
@@ -207,7 +214,7 @@ export default function RoomDetailPage({
     try {
       const { unavailableRoomIds } = await RoomService.getAvailability(checkIn, checkOut);
       if (unavailableRoomIds.includes(room.id)) {
-        toast.error('Phòng vừa có người đặt trong khoảng ngày này, vui lòng chọn ngày khác');
+        toast.error('Phòng không còn trống trong khoảng ngày này, vui lòng chọn ngày khác');
         return;
       }
     } catch {
@@ -460,7 +467,7 @@ export default function RoomDetailPage({
 
                     {conflict && (
                       <p className="rounded-2xl bg-red-50 p-3 text-xs font-bold text-red-600">
-                        Phòng đã kín trong khoảng ngày này, vui lòng chọn ngày khác.
+                        {CONFLICT_MESSAGE[conflict]}.
                       </p>
                     )}
 
